@@ -14,3 +14,10 @@ node_modules/
 __pycache__/
 .cache/
 *.log
+
+# Данные конкретных роликов (слова, аннотации) — не в публичный репо
+projects/*
+!projects/.gitkeep
+!projects/example/
+templates/public/*
+!templates/public/.gitkeep

@@ -25,3 +25,13 @@
 ## Пределы
 - Ничего не удалять на сервере кроме файлов в `/srv/video` и только по просьбе или после публикации.
 - Не менять права и настройки сервера вне `/srv/video` и пользователя `vedit` без согласования.
+
+## Конвейер ролика (проверено на первом ролике)
+1. `scripts/fetch.py <ссылка Яндекс Диска> input` — скачать исходник (токен не нужен).
+2. `scripts/enhance.sh in.mp4 input/enhanced.mp4` — стабилизация, 30 fps, шумодав, цвет, звук −14 LUFS. На 120 fps медленно (~12 мин на 30 с локально): тяжёлое гнать в Actions. Поворот из метаданных телефона ffmpeg применяет сам.
+3. `scripts/transcribe.py` → `projects/<имя>/words.json`. Аннотации пишем в `projects/<имя>/annotations.json` (формат — `projects/example/`). Привязываем к словам и позициям кадра ключевыми кадрами, позиции проверять по кадрам, а не угадывать.
+4. `cp input/enhanced.mp4 templates/public/` → `scripts/make_props.py <имя> enhanced.mp4 presets/default.json`. **После любой правки words/annotations заново запускать make_props**, иначе рендер возьмёт старый props.json.
+5. Превью: `npx remotion still src/index.ts Reel out.png --frame=N --props=../projects/<имя>/props.json` с `CHROME_PATH=/usr/bin/google-chrome`. Показать Артуру кадры до полного рендера.
+6. Финал: `npx remotion render … ../output/<имя>.mp4 --codec=h264 --crf=17`.
+- `projects/*` и `templates/public/*` в `.gitignore` (данные конкретных роликов, репо публичный).
+- Silence-cut по умолчанию выключен: в паузах часто важная картинка.

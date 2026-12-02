@@ -1,8 +1,37 @@
 {
-  "_comment": "Пресет = зафиксированный стиль, который понравился. Сюда же складываем находки из reference/.",
-  "format": { "width": 1080, "height": 1920, "fps": 30 },
-  "captions": { "mode": "word", "font": "Montserrat", "weight": 800, "size": 84, "color": "#FFFFFF", "highlight": "#FFD400", "stroke": "#000000", "position": "lower-third", "uppercase": true },
-  "cuts": { "remove_silence": true, "silence_threshold_db": -35, "margin_s": 0.15 },
-  "music": { "volume": 0.12, "ducking": true },
-  "motion": { "zoom_on_emphasis": 1.08, "transition": "cut" }
+  "_comment": "Пресет = зафиксированный стиль. Silence-cut выключен по умолчанию: паузы часто содержат важную картинку.",
+  "format": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "captions": {
+    "font": "Montserrat",
+    "weight": 800,
+    "size": 86,
+    "color": "#FFFFFF",
+    "highlight": "#FFD400",
+    "stroke": "#000000",
+    "uppercase": true,
+    "y": 0.7,
+    "maxWords": 3
+  },
+  "cuts": {
+    "remove_silence": false,
+    "silence_threshold_db": -35,
+    "margin_s": 0.15
+  },
+  "music": {
+    "volume": 0.12,
+    "ducking": true
+  },
+  "motion": {
+    "zoom_on_emphasis": 1.08,
+    "transition": "cut"
+  },
+  "annotations": {
+    "fill": "#FFD400",
+    "text": "#111111",
+    "size": 76
+  }
 }
