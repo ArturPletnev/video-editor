@@ -9,3 +9,9 @@
 - `assets/` — шрифты, музыка, звуки
 - `input/` — исходники (не в git)
 - `output/` — готовые ролики (не в git)
+
+## Установка
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # yt-dlp, faster-whisper, auto-editor, scenedetect
+cd templates && npm install                                          # Remotion
+```
