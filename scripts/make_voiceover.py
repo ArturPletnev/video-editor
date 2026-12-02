@@ -6,7 +6,7 @@ import argparse, json, pathlib, subprocess, tempfile, wave
 import numpy as np
 SR = 48000
 root = pathlib.Path(__file__).resolve().parent.parent
-ap = argparse.ArgumentParser(); ap.add_argument("proj"); ap.add_argument("--voice", default="ruslan"); ap.add_argument("--duck", type=float, default=0.72, help="насколько глушить музыку под голосом (0..1)"); ap.add_argument("--vgain", type=float, default=1.7); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("proj"); ap.add_argument("--voice", default="ruslan"); ap.add_argument("--duck", type=float, default=0.72, help="насколько глушить музыку под голосом (0..1)"); ap.add_argument("--vgain", type=float, default=1.7); ap.add_argument("--recording", action="store_true", help="использовать свою запись (projects/<p>/voice_regions.json) вместо TTS"); ap.add_argument("--target", type=float, default=-16.0, help="целевой RMS фразы, dBFS (для записи)"); a = ap.parse_args()
 d = root / "projects" / a.proj; cfg = json.load(open(d / "shots.json")); vo = json.load(open(d / "voiceover.json"))
 B = 60 / cfg["bpm"]
 model = root / f"assets/voices/ru_RU-{a.voice}-medium.onnx"
@@ -23,7 +23,20 @@ def save(p, x, ch=1):
 
 music, sfx = rd(d / "stems/music.wav"), rd(d / "stems/sfx.wav"); N = len(music)
 voice = np.zeros(N, np.float32); tmp = pathlib.Path(tempfile.mkdtemp())
+if a.recording:
+    a.voice = "me"; rg = json.load(open(d / "voice_regions.json")); rec = rd(d / rg["recording"])
 for i, ln in enumerate(vo["lines"]):
+    if a.recording:
+        c0, c1 = rg["cuts"][i]; x = rec[int(c0 * SR):int(c1 * SR)].copy(); window = ln["max_beats"] * B; dur = len(x) / SR
+        if dur > window:                                  # лёгкое ускорение, не более x1.25
+            tempo = min(1.25, dur / window); raw = tmp / f"r{i}.wav"; fin = tmp / f"f{i}.wav"; save(raw, x)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", f"atempo={tempo}", "-ar", str(SR), "-ac", "1", str(fin)], check=True); x = rd(fin)
+        else: tempo = 1.0
+        fd = int(.015 * SR); x[:fd] *= np.linspace(0, 1, fd); x[-fd:] *= np.linspace(1, 0, fd)
+        act = np.abs(x) > np.abs(x).max() * 0.03; cur = 20 * np.log10(np.sqrt((x[act] ** 2).mean()) + 1e-9)
+        gdb = max(-6, min(8, a.target - cur)); x *= 10 ** (gdb / 20)          # выравниваем громкость фраз
+        t0 = int(round(ln["beat"] * B * SR)); n = min(len(x), N - t0); voice[t0:t0 + n] += x[:n]
+        print(f"  {ln['beat']:5.1f} бит  {dur:4.2f}с{', ускорено x%.2f' % tempo if tempo > 1 else ''}, gain {gdb:+.1f} дБ  «{ln['text']}»"); continue
     raw, fin = tmp / f"r{i}.wav", tmp / f"f{i}.wav"
     subprocess.run([str(tts_py), "-m", "piper", "-m", str(model), "--length-scale", str(vo.get("length_scale", 1.0)), "-f", str(raw)],
                    input=ln["text"].encode(), check=True, capture_output=True)
