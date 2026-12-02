@@ -1,0 +1,43 @@
+name: render
+# Только ручной запуск: чужие PR не получают доступ к SSH-ключу.
+on:
+  workflow_dispatch:
+    inputs:
+      source: { description: "Файл в /srv/video/input на сервере", required: true }
+      preset: { description: "Пресет из presets/ (имя без .json)", required: true, default: "default" }
+      whisper_model: { description: "Модель Whisper", default: "small" }
+permissions: { contents: read }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - name: Зависимости
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg rsync
+          pip install -q -r requirements.txt
+          cd templates && npm ci --silent || npm install --silent
+      - name: SSH
+        env:
+          K: ${{ secrets.VIDEO_SSH_KEY }}
+          KH: ${{ secrets.VIDEO_SSH_KNOWN_HOSTS }}
+          H: ${{ secrets.VIDEO_SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "::add-mask::$H"
+          printf '%s\n' "$K" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$KH" > ~/.ssh/known_hosts
+          printf 'Host video-server\n  HostName %s\n  User vedit\n  IdentityFile ~/.ssh/id\n' "$H" > ~/.ssh/config
+      - name: Скачать исходник
+        run: |
+          mkdir -p input output
+          rsync -a "video-server:/srv/video/input/${{ inputs.source }}" input/src
+      - name: Рендер
+        run: scripts/render.sh input/src "presets/${{ inputs.preset }}.json" output/out.mp4 "${{ inputs.whisper_model }}"
+      - name: Загрузить результат на сервер (не в artifacts — репо публичный)
+        run: rsync -a output/out.mp4 "video-server:/srv/video/output/${{ github.run_id }}.mp4"
