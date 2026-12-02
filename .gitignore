@@ -21,3 +21,5 @@ projects/*
 !projects/example/
 templates/public/*
 !templates/public/.gitkeep
+
+.env
