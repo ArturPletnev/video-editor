@@ -6,9 +6,10 @@ import argparse, json, pathlib, subprocess, tempfile, wave
 import numpy as np
 SR = 48000
 root = pathlib.Path(__file__).resolve().parent.parent
-ap = argparse.ArgumentParser(); ap.add_argument("proj"); ap.add_argument("--voice", default="ruslan"); ap.add_argument("--duck", type=float, default=0.72, help="насколько глушить музыку под голосом (0..1)"); ap.add_argument("--vgain", type=float, default=1.7); ap.add_argument("--recording", action="store_true", help="использовать свою запись (projects/<p>/voice_regions.json) вместо TTS"); ap.add_argument("--target", type=float, default=-16.0, help="целевой RMS фразы, dBFS (для записи)"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("proj"); ap.add_argument("--voice", default="ruslan"); ap.add_argument("--duck", type=float, default=0.85, help="насколько глушить музыку под голосом (0..1)"); ap.add_argument("--vgain", type=float, default=None); ap.add_argument("--recording", action="store_true", help="использовать свою запись (projects/<p>/voice_regions.json) вместо TTS"); ap.add_argument("--target", type=float, default=-16.0, help="целевой RMS фразы, dBFS (для записи)"); ap.add_argument("--peak", type=float, default=-3.0, help="максимальный пик фразы, dBFS"); a = ap.parse_args()
 d = root / "projects" / a.proj; cfg = json.load(open(d / "shots.json")); vo = json.load(open(d / "voiceover.json"))
 B = 60 / cfg["bpm"]
+if a.vgain is None: a.vgain = 1.0 if a.recording else 1.7
 model = root / f"assets/voices/ru_RU-{a.voice}-medium.onnx"
 tts_py = root / ".venv-tts/bin/python"
 FX = "highpass=f=85,equalizer=f=140:t=q:w=1:g=2.5,equalizer=f=3400:t=q:w=1.2:g=3,acompressor=threshold=-22dB:ratio=3.5:attack=4:release=70:makeup=4,aecho=0.8:0.7:55:0.10,alimiter=limit=0.9"
@@ -34,7 +35,7 @@ for i, ln in enumerate(vo["lines"]):
         else: tempo = 1.0
         fd = int(.015 * SR); x[:fd] *= np.linspace(0, 1, fd); x[-fd:] *= np.linspace(1, 0, fd)
         act = np.abs(x) > np.abs(x).max() * 0.03; cur = 20 * np.log10(np.sqrt((x[act] ** 2).mean()) + 1e-9)
-        gdb = max(-6, min(8, a.target - cur)); x *= 10 ** (gdb / 20)          # выравниваем громкость фраз
+        pk = 20 * np.log10(np.abs(x).max() + 1e-9); gdb = max(-6, min(18, a.target - cur, a.peak - pk)); x *= 10 ** (gdb / 20)   # выравниваем громкость фраз, пик не выше a.peak
         t0 = int(round(ln["beat"] * B * SR)); n = min(len(x), N - t0); voice[t0:t0 + n] += x[:n]
         print(f"  {ln['beat']:5.1f} бит  {dur:4.2f}с{', ускорено x%.2f' % tempo if tempo > 1 else ''}, gain {gdb:+.1f} дБ  «{ln['text']}»"); continue
     raw, fin = tmp / f"r{i}.wav", tmp / f"f{i}.wav"
@@ -54,6 +55,8 @@ w = int(.03 * SR); e = np.convolve(np.abs(voice), np.ones(w) / w, "same"); activ
 g = np.empty_like(active); s = 0.0; atk, rel = 1 - np.exp(-1 / (.05 * SR)), 1 - np.exp(-1 / (.30 * SR))
 for i, x in enumerate(active): s += (atk if x > s else rel) * (x - s); g[i] = s
 music_gain = 1.0 - a.duck * g
-mix = np.tanh(voice * a.vgain + music * 0.9 * music_gain + sfx * 0.6)
+mix = voice * a.vgain + music * 0.9 * music_gain + sfx * 0.6
+pk = np.abs(mix).max()
+if pk > 0.89: mix *= 0.89 / pk                         # линейное масштабирование вместо tanh: без искажений голоса
 save(d / f"mix_vo_{a.voice}.wav", np.stack([mix, mix], 1).reshape(-1), 2); act = e > 0.015; rms = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9)
 print("mix_vo_%s.wav: голос %.1f dBFS, музыка под голосом %.1f dBFS (разница %.1f дБ)" % (a.voice, rms((voice * a.vgain)[act]), rms((music * 0.9 * music_gain)[act]), rms((voice * a.vgain)[act]) - rms((music * 0.9 * music_gain)[act])))
