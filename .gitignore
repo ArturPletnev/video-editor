@@ -23,3 +23,7 @@ templates/public/*
 !templates/public/.gitkeep
 
 .env
+
+# модели голосов (тяжёлые)
+assets/voices/
+.venv-tts/

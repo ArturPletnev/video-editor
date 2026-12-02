@@ -18,7 +18,8 @@
 7. `scripts/make_promo_props.py <имя>` → `projects/<имя>/promo_props.json`. Перед рендером: `cp assets/brand/showbar_logo.jpg templates/public/logo.jpg`.
 8. Превью кадров: `npx remotion still src/index.ts Promo out.png --frame=N --props=../projects/<имя>/promo_props.json` (логотип, шторка, слова-удары, ТВ-плашка, финал). Показать Артуру до полного рендера.
 9. Рендер: `npx remotion render src/index.ts Promo ../output/<имя>_video.mp4 --props=../projects/<имя>/promo_props.json --codec=h264 --crf=16 --muted` (~30 мин на 38 с). Сведение: `ffmpeg -i video -i projects/<имя>/mix.wav -c:v copy -af "loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st=<длина-0.7>:d=0.8" -c:a aac out.mp4`.
-10. Выдача: `YANDEX_ENV_FILE=~/hosting/.env scripts/disk_upload.py out.mp4 --name <имя>_v1.mp4`.
+10. **Озвучка (по запросу):** `.venv-tts` с Piper TTS (`pip install piper-tts`), модели мужских голосов `assets/voices/ru_RU-{ruslan,dmitri,denis}-medium.onnx` (скачать с huggingface rhasspy/piper-voices, в `.gitignore`). Реплики в `projects/<имя>/voiceover.json` (beat, text, max_beats), `scripts/make_voiceover.py <имя> --voice ruslan` → `stems/voiceover_<голос>.wav` и `mix_vo_<голос>.wav`; картинку заново рендерить не нужно, только сведение: `ffmpeg -i video -i mix_vo_<голос>.wav ...` как в шаге 9. Голос должен быть ≥8 дБ над музыкой (скрипт печатает разницу; `--duck`, `--vgain`). Реплики привязывать к словам-ударам на экране. Числа и названия писать словами и по-русски («семьдесят восемь», «Шоу Бар»). Голоса синтетические, на слух не проверяются мной: делать 2–3 варианта и давать выбрать Артуру.
+11. Выдача: `YANDEX_ENV_FILE=~/hosting/.env scripts/disk_upload.py out.mp4 --name <имя>_v1.mp4`.
 
 ## Стиль промо (зафиксирован)
 - Бренд: оранжевый #FF7A00, тёмный #2B2B2B, шрифт Montserrat 800. Логотип `assets/brand/showbar_logo.jpg`: в Remotion `multiply` на белом фоне с `brightness(1.1) contrast(1.35)`, чтобы убрать серый прямоугольник JPEG.
