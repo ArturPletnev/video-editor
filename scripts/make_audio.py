@@ -70,9 +70,15 @@ def synth_music():
     return out
 
 # ---------- SFX ----------
-def whoosh(L=.55):
-    n = int(L * SR); t = tt(n); x = rng.standard_normal(n).astype(np.float32)
-    y = lp(x, 300 + 5200 * np.sin(np.pi * t / L) ** 2) ; return y * np.sin(np.pi * t / L) ** 1.5 * 2.2
+def whoosh(L=.42):
+    """Переход без шипения: тональный «свайп» (синус с глиссандо вверх) + мягкий низкий удар в конце.
+    Шум не используем: белый шум в верхах даёт шипение."""
+    n = int(L * SR); t = tt(n)
+    fr = 180 * (2 ** (t / L * 3.2))                              # ~180 -> 1650 Гц
+    sw = np.sin(2 * np.pi * np.cumsum(fr) / SR) + 0.3 * np.sin(4 * np.pi * np.cumsum(fr) / SR)
+    sw = sw * np.sin(np.pi * t / L) ** 2 * 0.45
+    hit = np.sin(2 * np.pi * np.cumsum(70 + 60 * np.exp(-t * 25)) / SR) * np.exp(-np.clip(t - L * 0.82, 0, None) * 18) * (t > L * 0.82) * 1.2
+    return (sw + hit).astype(np.float32)
 def pop():
     n = int(.14 * SR); t = tt(n); return np.sin(2 * np.pi * np.cumsum(260 + 700 * np.exp(-t * 40)) / SR) * np.exp(-t * 28)
 def ding():
@@ -105,6 +111,11 @@ for an in props["annotations"]:
     if an["kind"] == "badge": put(sfx, DG, an["start"] + .05, 0.55)
 if "plate" in props["overlays"]: ps = props["overlays"]["plate"]["start"]; put(sfx, crash(), ps, 0.5); put(sfx, tada(), ps + .05, 0.6)
 
+(d / "stems").mkdir(exist_ok=True)
+def save(path, x):
+    with wave.open(str(path), "wb") as o:
+        o.setnchannels(1); o.setsampwidth(2); o.setframerate(SR); o.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+save(d / "stems/voice.wav", vb); save(d / "stems/music.wav", music * music_gain); save(d / "stems/sfx.wav", sfx)
 mix = vb * 1.0 + music * music_gain + sfx
 mix = np.tanh(mix * 0.9)
 mix = np.stack([mix, mix], 1)
