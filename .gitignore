@@ -27,3 +27,6 @@ templates/public/*
 # модели голосов (тяжёлые)
 assets/voices/
 .venv-tts/
+
+# сторонние навыки (MIT), в публичный репо не кладём
+.claude/skills/
