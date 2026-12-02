@@ -29,10 +29,10 @@ def call(method, url, tok, data=None):
         sys.exit(f"HTTP {e.code} {method} {url.split('?')[0]}: {e.read()[:300].decode('utf-8','replace')}")
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("file"); ap.add_argument("--name"); ap.add_argument("--no-link", action="store_true")
+    ap = argparse.ArgumentParser(); ap.add_argument("file"); ap.add_argument("--name"); ap.add_argument("--dir", default="video-editor"); ap.add_argument("--no-link", action="store_true")
     a = ap.parse_args(); tok = token()
     src = pathlib.Path(a.file); name = a.name or src.name
-    path = f"app:/{name}"
+    path = f"app:/{a.dir}/{name}" if a.dir else f"app:/{name}"
     _, up = call("GET", f"{API}/resources/upload?" + urllib.parse.urlencode({"path": path, "overwrite": "true"}), tok)
     with open(src, "rb") as f:                      # потоковая заливка, файл целиком в память не читаем
         req = urllib.request.Request(up["href"], method="PUT", data=f, headers={"Content-Length": str(src.stat().st_size)})

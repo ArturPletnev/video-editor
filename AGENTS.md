@@ -30,9 +30,12 @@
 1. `scripts/fetch.py <ссылка Яндекс Диска> input` — скачать исходник (токен не нужен).
 2. `scripts/enhance.sh in.mp4 input/enhanced.mp4` — стабилизация, 30 fps, шумодав, цвет, звук −14 LUFS. На 120 fps медленно (~12 мин на 30 с локально): тяжёлое гнать в Actions. Поворот из метаданных телефона ffmpeg применяет сам.
 3. `scripts/transcribe.py` → `projects/<имя>/words.json`. Аннотации пишем в `projects/<имя>/annotations.json` (формат — `projects/example/`). Привязываем к словам и позициям кадра ключевыми кадрами, позиции проверять по кадрам, а не угадывать.
-4. `cp input/enhanced.mp4 templates/public/` → `scripts/make_props.py <имя> enhanced.mp4 presets/default.json`. **После любой правки words/annotations заново запускать make_props**, иначе рендер возьмёт старый props.json.
+3a. **Нарезка по EDL:** `projects/<имя>/edl.json` (сегменты s/e, rate для ускорения, mute, zoom, transition, sfx; overlays: intro и plate) → `scripts/edl_cut.py <имя> input/enhanced.mp4` даёт `templates/public/cut.mp4`, `voice.wav`, `map.json`. Резать по паузам между словами; ускорять только немые проезды камеры (rate 2–2.5, mute).
+4. `cp input/enhanced.mp4 templates/public/` → `scripts/make_props.py <имя> cut.mp4 presets/default.json` (после EDL; без EDL — `enhanced.mp4`; слова и аннотации задаём в исходном времени, скрипт сам пересчитывает). **После любой правки words/annotations заново запускать make_props**, иначе рендер возьмёт старый props.json.
 5. Превью: `npx remotion still src/index.ts Reel out.png --frame=N --props=../projects/<имя>/props.json` с `CHROME_PATH=/usr/bin/google-chrome`. Показать Артуру кадры до полного рендера.
-6. Финал: `npx remotion render … ../output/<имя>.mp4 --codec=h264 --crf=17`.
+5a. Звук: `scripts/make_audio.py <имя>` — синтезированная музыка (или `--music файл.wav`), SFX (whoosh на склейках, pop на плашках, ding на дате, tada на финальной плашке), ducking под голос → `mix.wav`.
+6. Финал: `npx remotion render … ../output/<имя>_video.mp4 --codec=h264 --crf=16 --muted`, затем `ffmpeg -i video -i mix.wav -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac out.mp4`.
+- Стиль «живого рилса» (зафиксирован): jump-cut по паузам, зум-удары на лицевых планах (1.10–1.17) с push-in, вспышка на смене планов, эмодзи в плашках, заставка-чип сверху, полоска прогресса, финальная плашка, музыка с ducking. На сегментах с аннотациями зум не применять (позиции привязаны к кадру).
 - `projects/*` и `templates/public/*` в `.gitignore` (данные конкретных роликов, репо публичный).
 - Silence-cut по умолчанию выключен: в паузах часто важная картинка.
 

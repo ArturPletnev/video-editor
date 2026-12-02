@@ -12,4 +12,6 @@ export type Preset = {
   captions: { font: string; size: number; color: string; highlight: string; stroke: string; uppercase: boolean; y: number; maxWords: number };
   annotations: { fill: string; text: string; size: number };
 };
-export type ReelProps = { video: string; durationSec: number; words: Word[]; annotations: Annotation[]; preset: Preset };
+export type Seg = { start: number; end: number; zoom: [number, number]; transition?: string | null; sfx?: string | null };
+export type Overlays = { intro?: { text: string; start: number; end: number }; plate?: { text: string; start: number; dur: number } };
+export type ReelProps = { video: string; durationSec: number; words: Word[]; annotations: Annotation[]; segments: Seg[]; overlays: Overlays; preset: Preset };

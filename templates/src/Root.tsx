@@ -4,7 +4,7 @@ import { Reel } from "./Reel";
 import type { ReelProps } from "./types";
 import preset from "../../presets/default.json";
 
-const defaults: ReelProps = { video: "enhanced.mp4", durationSec: 30, words: [], annotations: [], preset: preset as any };
+const defaults: ReelProps = { video: "enhanced.mp4", durationSec: 30, words: [], annotations: [], segments: [], overlays: {}, preset: preset as any };
 
 export const Root: React.FC = () => (
   <Composition
