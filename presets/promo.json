@@ -1,0 +1,30 @@
+{
+  "_comment": "Зафиксированный стиль промо (Show Bar, 2026-12-02, одобрено Артуром). Описывает параметры; сборка — docs/promo.md.",
+  "format": { "width": 1080, "height": 1920, "fps": 30, "length_s": [30, 40] },
+  "rhythm": { "bpm": 126, "bars": 20, "cut_on_beat": true, "hook_beats": 4, "typical_shot_beats": [1, 2, 4] },
+  "structure_beats": [
+    { "name": "hook",      "beats": [0, 4],   "note": "4 самых ярких кадра, по доле" },
+    { "name": "logo",      "beats": [4, 12],  "note": "лого на белом, брейк музыки, шторка в дроп" },
+    { "name": "drop",      "beats": [12, 44], "note": "монтаж по долям, слова-удары каждые 8 долей" },
+    { "name": "proof",     "beats": [44, 60], "note": "ТВ/доказательство с плашкой «в эфире»" },
+    { "name": "climax",    "beats": [60, 72], "note": "slow-mo + самый сильный кадр, слова-удар" },
+    { "name": "end",       "beats": [72, 80], "note": "лого, оффер, сайт" }
+  ],
+  "brand": { "orange": "#FF7A00", "dark": "#2B2B2B", "paper": "#FFFFFF", "font": "Montserrat 800",
+             "logo": "assets/brand/showbar_logo.jpg", "logo_filter": "brightness(1.1) contrast(1.35) + multiply на белом" },
+  "kinetic_text": { "y": 0.70, "hold_beats": 4, "orange_white_alternating": true, "spring": "damping 7, stiffness 260", "shake_frames": 6, "max_font": 190 },
+  "motion": { "zoom_punch": [1.0, 1.06], "zoom_big": [1.0, 1.10], "flash_on_strong_beats": 0.55, "vignette": 0.38, "orange_wipe_into_drop": true },
+  "footage_modes": {
+    "vertical_source": "native",
+    "horizontal_1080p": "fill (кроп 9:16 вокруг fx)",
+    "horizontal_720p": "fit с fz 1.4–1.9 на размытом фоне",
+    "tv_footage": "fit fz 1.0–1.4, пре-кроп bottom 8.5% (бегущая строка), логотип канала оставить"
+  },
+  "music": { "synth": true, "sections": ["hook", "break", "drop", "mid", "riser", "drop2", "outro"],
+             "no_noise_in_transitions": true, "sidechain_duck_on_kick": 0.62 },
+  "voiceover": { "engine": "own_recording", "tts": "не использовать (звучит с акцентом)",
+                 "clean": "только highpass 70 Гц", "target_rms_dbfs": -16, "peak_dbfs": -1.5, "duck_music": 0.9, "vgain": 1.0,
+                 "no_tanh_no_denoise_no_deesser": true, "voice_above_music_db": 8 },
+  "loudness": { "lufs": -14, "true_peak_dbfs": -1.5, "two_pass_linear": true, "fade_out_s": 0.8 },
+  "delivery": "ссылка на Яндекс Диск (папка video-editor), без превью-копий"
+}
