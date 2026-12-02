@@ -7,12 +7,17 @@ import argparse, json, os, pathlib, sys, time, urllib.parse, urllib.request, url
 API = "https://cloud-api.yandex.net/v1/disk"
 
 def token():
+    """Токен: YANDEX_DISK_TOKEN из окружения, затем из .env проекта или из файла в YANDEX_ENV_FILE
+    (там допустим и YANDEX_OAUTH_TOKEN). Значение нигде не печатается."""
     t = os.environ.get("YANDEX_DISK_TOKEN")
-    env = pathlib.Path(__file__).resolve().parent.parent / ".env"
-    if not t and env.exists():
+    files = [pathlib.Path(__file__).resolve().parent.parent / ".env"]
+    if os.environ.get("YANDEX_ENV_FILE"): files.insert(0, pathlib.Path(os.environ["YANDEX_ENV_FILE"]).expanduser())
+    for env in files:
+        if t or not env.exists(): continue
         for line in env.read_text().splitlines():
-            if line.startswith("YANDEX_DISK_TOKEN="): t = line.split("=", 1)[1].strip().strip('"\'')
-    if not t: sys.exit("Нет YANDEX_DISK_TOKEN (env или .env)")
+            k, _, v = line.partition("=")
+            if k in ("YANDEX_DISK_TOKEN", "YANDEX_OAUTH_TOKEN") and v.strip(): t = v.strip().strip('"\''); break
+    if not t: sys.exit("Нет токена: YANDEX_DISK_TOKEN в env/.env или YANDEX_ENV_FILE")
     return t
 
 def call(method, url, tok, data=None):
@@ -34,7 +39,12 @@ def main():
         urllib.request.urlopen(req, timeout=1800).read()
     print(f"загружено: {path} ({src.stat().st_size/1e6:.1f} МБ)")
     if a.no_link: return
-    call("PUT", f"{API}/resources/publish?" + urllib.parse.urlencode({"path": path}), tok)
+    for i in range(4):                               # publish иногда отдаёт 500 сразу после загрузки — повторяем
+        try:
+            call("PUT", f"{API}/resources/publish?" + urllib.parse.urlencode({"path": path}), tok); break
+        except SystemExit:
+            if i == 3: raise
+            time.sleep(8)
     for _ in range(5):
         _, meta = call("GET", f"{API}/resources?" + urllib.parse.urlencode({"path": path, "fields": "public_url"}), tok)
         if meta.get("public_url"): print("ссылка:", meta["public_url"]); return
