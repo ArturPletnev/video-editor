@@ -82,6 +82,9 @@ for sec in cfg["music"]["sections"]:
             put(music, HO if q == 3 else H, t0 + BEAT / 2, 0.14)
             if k in ("drop", "drop2"):
                 for s in (1, 3): put(music, H, t0 + s * BEAT / 4, 0.07)
+        if k == "bed":                                  # тихая подложка под речь: пэд и редкий хэт
+            if q == 0: put(music, cached(("p", bar % 4), lambda: pad([m + 12 for m in tri], BEAT * 4)), t0, 0.30)
+            put(music, H, t0 + BEAT / 2, 0.06)
         if k in ("hook", "drop", "mid", "drop2", "outro"):
             put(music, cached(("b", bassn), lambda: bass(bassn, BEAT * .45)), t0 + BEAT / 2, 0.55)
             if k in ("drop", "drop2") and q == 3: put(music, cached(("b", bassn + 12), lambda: bass(bassn + 12, BEAT * .25)), t0 + BEAT * .75, 0.35)
@@ -108,17 +111,21 @@ for sec in cfg["music"]["sections"]:
             if q in (0, 2): put(music, K, t0, 0.8); duck_t.append(t0)
         if k == "outro" and q == 0: put(music, cached(("st", bar % 4, 0), lambda: stab([m + 12 for m in tri], .8)), t0, 0.3)
 
-# риcеры (SFX) и удары
-put(sfx, riser(bt(8)), bt(4), 0.32)            # под лого -> дроп
-put(sfx, riser(bt(4)), bt(60), 0.34)           # перед кульминацией
-for b in (12, 64): put(sfx, boom(), bt(b), 0.9); put(sfx, metal(1.1), bt(b), 0.7)
-put(sfx, boom(), bt(72), 0.9); put(sfx, metal(1.4), bt(72), 0.8)
-put(sfx, clink(), bt(4) + 0.05, 0.7); put(sfx, clink(), bt(72) + bt(1), 0.55)
-for s in cfg["shots"]:
-    if s.get("sfx") == "hit" and s["beat"] not in (12, 64): put(sfx, boom(), bt(s["beat"]), 0.55)
-for kz in cfg["overlays"]["kinetic"]: put(sfx, pop(), bt(kz["beat"]) + 0.05, 0.6)
-put(sfx, pop(), bt(44) + 0.05, 0.6)
-for k in (0, 1, 2, 3): put(sfx, boom(), bt(k), 0.18)    # хук: акцент на каждую долю
+# SFX: либо события из shots.json (music.sfx), либо зашитая раскладка промо Show Bar
+if cfg["music"].get("sfx") is not None:
+    mk = {"riser": lambda e: riser(bt(e.get("len", 4))), "boom": lambda e: boom(), "metal": lambda e: metal(e.get("len", 1.2)), "pop": lambda e: pop(), "clink": lambda e: clink()}
+    for e in cfg["music"]["sfx"]: put(sfx, mk[e["t"]](e), bt(e["beat"]) + e.get("dt", 0), e.get("g", 0.6))
+else:
+    put(sfx, riser(bt(8)), bt(4), 0.32)            # под лого -> дроп
+    put(sfx, riser(bt(4)), bt(60), 0.34)           # перед кульминацией
+    for b in (12, 64): put(sfx, boom(), bt(b), 0.9); put(sfx, metal(1.1), bt(b), 0.7)
+    put(sfx, boom(), bt(72), 0.9); put(sfx, metal(1.4), bt(72), 0.8)
+    put(sfx, clink(), bt(4) + 0.05, 0.7); put(sfx, clink(), bt(72) + bt(1), 0.55)
+    for s in cfg["shots"]:
+        if s.get("sfx") == "hit" and s["beat"] not in (12, 64): put(sfx, boom(), bt(s["beat"]), 0.55)
+    for kz in cfg["overlays"]["kinetic"]: put(sfx, pop(), bt(kz["beat"]) + 0.05, 0.6)
+    put(sfx, pop(), bt(44) + 0.05, 0.6)
+    for k in (0, 1, 2, 3): put(sfx, boom(), bt(k), 0.18)    # хук: акцент на каждую долю
 
 # сайдчейн-«дыхание» под бочку
 gain = np.ones(N, np.float32)
