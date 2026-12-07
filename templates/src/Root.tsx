@@ -3,6 +3,7 @@ import { Composition } from "remotion";
 import { Reel } from "./Reel";
 import { Promo, PromoProps } from "./Promo";
 import { Rent, RentProps } from "./Rent";
+import { Ad, AdProps } from "./Ad";
 import type { ReelProps } from "./types";
 import preset from "../../presets/default.json";
 
@@ -12,8 +13,11 @@ const promoDefaults: PromoProps = { video: "cut.mp4", durationSec: 38.1, bpm: 12
 
 const rentDefaults: RentProps = { video: "cut.mp4", durationSec: 37, bpm: 120, segments: [{ start: 0, end: 37, zoom: [1, 1] }], time: { start: 1.3, end: 3.9, text: "07:00" }, place: { start: 4, end: 7.2, text: "MTS Live Hall" }, rent: { start: 8.5, end: 11.9, text: "АРЕНДА" } };
 
+const adDefaults: AdProps = { video: "ad_base.mp4", durationSec: 48, intro: 2.4, outro: 2.6, words: [], cards: [], phone: { start: 0, end: 0, text: "", shrinkAt: 0 }, social: { start: 0, end: 0 }, preset: preset.captions as any };
+
 export const Root: React.FC = () => (
   <>
+  <Composition id="Ad" component={Ad} width={1080} height={1920} fps={30} durationInFrames={1500} defaultProps={adDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round((props.intro + props.durationSec + props.outro) * 30) })} />
   <Composition id="Rent" component={Rent} width={1080} height={1920} fps={30} durationInFrames={1110} defaultProps={rentDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Promo" component={Promo} width={1080} height={1920} fps={30} durationInFrames={1143} defaultProps={promoDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition

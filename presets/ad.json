@@ -1,0 +1,11 @@
+{
+  "_comment": "Рекламный рилс «говорящая голова + окна» (Show Bar, 2026-12-07). Сборка — docs/ad.md, композиция Ad.",
+  "format": { "width": 1080, "height": 1920, "fps": 30 },
+  "captions": { "font": "Montserrat", "weight": 800, "size": 80, "color": "#FFFFFF", "highlight": "#FF7A00", "stroke": "#000000", "uppercase": true, "y": 0.68, "maxWords": 3 },
+  "layout": { "speaker_scale": 0.88, "speaker_anchor": "bottom-center", "cards_y": [262, 700], "cards_cx": 465, "captions_y": 0.68, "safe_zone": "верх 230, низ 1440, справа 230 px" },
+  "background": { "base": "#080808", "glow": "тёплый оранжевый сверху-слева, виньетка", "snow": true },
+  "intro": { "kind": "logo на белом с искрами и оранжевой линией, шторка в видео", "seconds": 2.4 },
+  "outro": { "seconds": 2.6, "content": "лого, ЗВОНИТЕ • ПИШИТЕ, номер, иконки TG/MAX/WhatsApp" },
+  "cards": { "radius": 40, "border": "8px #fff", "label": "оранжевая плашка снизу-слева", "shine_sweep": true, "rot_deg": 2 },
+  "music": { "bpm": 108, "chords": "D A Bm G", "sections": ["bed(лого)", "groove(под речь)"], "duck_under_voice": 0.28 }
+}

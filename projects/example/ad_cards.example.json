@@ -1,0 +1,156 @@
+{
+ "_comment": "ШАБЛОН окон для рекламного рилса (композиция Ad). Время в ИСХОДНОЙ записи; файлы окон лежат в templates/public/ad/. Номер и текст подставить свои.",
+ "intro": 2.4,
+ "outro": 2.6,
+ "cards": [
+  {
+   "start": 4.9,
+   "end": 6.5,
+   "kind": "text",
+   "text": "ПРИВЕТ!",
+   "emoji": "👋",
+   "w": 520,
+   "h": 330,
+   "rot": -2
+  },
+  {
+   "start": 7.3,
+   "end": 10.3,
+   "kind": "text",
+   "text": "НОВОГОДНИЕ\nКОРПОРАТИВЫ",
+   "emoji": "🎄",
+   "h": 420,
+   "rot": 2
+  },
+  {
+   "start": 10.6,
+   "end": 16.4,
+   "kind": "video",
+   "src": "show_a.mp4",
+   "ss": 0,
+   "rate": 0.5,
+   "pos": "50% 62%",
+   "label": "БАРМЕН-ШОУ",
+   "rot": -2
+  },
+  {
+   "start": 17.1,
+   "end": 18.9,
+   "kind": "video",
+   "src": "smoke.mp4",
+   "ss": 4.2,
+   "w": 560,
+   "h": 440,
+   "pos": "50% 60%",
+   "label": "АЗОТНЫЙ ВЗРЫВ",
+   "rot": 2
+  },
+  {
+   "start": 19.0,
+   "end": 21.4,
+   "kind": "video",
+   "src": "show_b.mp4",
+   "ss": 0,
+   "pos": "50% 62%",
+   "label": "ИНТЕРАКТИВ С ГОСТЯМИ",
+   "rot": -2
+  },
+  {
+   "start": 22.7,
+   "end": 24.7,
+   "kind": "image",
+   "src": "milkshake.jpg",
+   "pos": "50% 45%",
+   "label": "КОКТЕЙЛЬ-БАР",
+   "rot": 2
+  },
+  {
+   "start": 24.7,
+   "end": 26.5,
+   "kind": "image",
+   "src": "mojito.jpg",
+   "pos": "50% 40%",
+   "rot": -2
+  },
+  {
+   "start": 26.5,
+   "end": 28.0,
+   "kind": "image",
+   "src": "martini.jpg",
+   "pos": "50% 62%",
+   "rot": 2
+  },
+  {
+   "start": 28.0,
+   "end": 30.6,
+   "kind": "text",
+   "text": "НА ЛЮБОЙ\nКОШЕЛЁК",
+   "emoji": "💰",
+   "h": 420,
+   "rot": -2
+  },
+  {
+   "start": 30.9,
+   "end": 34.6,
+   "kind": "image",
+   "src": "team.jpg",
+   "pos": "50% 45%",
+   "label": "БОЛЬШАЯ КОМАНДА",
+   "rot": 2
+  },
+  {
+   "start": 34.8,
+   "end": 40.0,
+   "kind": "image",
+   "src": "bartenders.jpg",
+   "pos": "50% 40%",
+   "rot": -2
+  },
+  {
+   "start": 40.1,
+   "end": 45.3,
+   "kind": "image",
+   "src": "led_hall.png",
+   "pos": "50% 60%",
+   "label": "УКРАСИМ ВАШ ПРАЗДНИК",
+   "rot": 2
+  },
+  {
+   "start": 45.4,
+   "end": 48.8,
+   "kind": "image",
+   "src": "champagne.jpg",
+   "pos": "50% 42%",
+   "label": "ГОРКИ ШАМПАНСКОГО",
+   "rot": -2
+  },
+  {
+   "start": 48.8,
+   "end": 50.1,
+   "kind": "image",
+   "src": "masterclass.jpg",
+   "pos": "50% 40%",
+   "label": "МАСТЕР-КЛАССЫ",
+   "rot": 2
+  },
+  {
+   "start": 50.1,
+   "end": 52.3,
+   "kind": "image",
+   "src": "menu_bar.png",
+   "pos": "50% 62%",
+   "label": "АРЕНДА БАРНЫХ СТОЕК",
+   "rot": -2
+  }
+ ],
+ "phone": {
+  "start": 52.94,
+  "end": 60.0,
+  "text": "+7 909 592-13-16",
+  "shrinkAt": 54.18
+ },
+ "social": {
+  "start": 54.18,
+  "end": 60.0
+ }
+}

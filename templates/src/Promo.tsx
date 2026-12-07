@@ -15,7 +15,7 @@ export type PromoProps = {
 };
 
 // Логотип: центральная полоса исходного квадрата, multiply на светлом фоне
-const Logo: React.FC<{ width: number }> = ({ width }) => {
+export const Logo: React.FC<{ width: number }> = ({ width }) => {
   const h = width * 0.42;
   return (
     <div style={{ width, height: h, overflow: "hidden", mixBlendMode: "multiply" }}>
@@ -24,7 +24,7 @@ const Logo: React.FC<{ width: number }> = ({ width }) => {
   );
 };
 
-const Sparkle: React.FC<{ x: number; y: number; delay: number; size: number }> = ({ x, y, delay, size }) => {
+export const Sparkle: React.FC<{ x: number; y: number; delay: number; size: number }> = ({ x, y, delay, size }) => {
   const frame = useCurrentFrame(); const { fps } = useVideoConfig();
   const s = spring({ frame: frame - delay, fps, config: { damping: 8, stiffness: 200 } });
   const tw = 0.85 + 0.15 * Math.sin((frame - delay) / 3);
@@ -32,7 +32,7 @@ const Sparkle: React.FC<{ x: number; y: number; delay: number; size: number }> =
   return <div style={{ position: "absolute", left: x, top: y, width: size, height: size, transform: `translate(-50%,-50%) scale(${s * tw}) rotate(45deg)`, background: ORANGE, borderRadius: size * 0.25, opacity: 0.9 }} />;
 };
 
-const LogoCard: React.FC<{ iv: Iv; bpm: number }> = ({ iv, bpm }) => {
+export const LogoCard: React.FC<{ iv: Iv; bpm: number; lw?: number }> = ({ iv, bpm, lw = 0.96 }) => {
   const frame = useCurrentFrame(); const { fps, width, height } = useVideoConfig(); const t = frame / fps;
   if (t < iv.start - 0.01 || t > iv.end + 0.2) return null;
   const f0 = Math.round(iv.start * fps);
@@ -43,7 +43,7 @@ const LogoCard: React.FC<{ iv: Iv; bpm: number }> = ({ iv, bpm }) => {
   return (
     <AbsoluteFill style={{ background: PAPER, opacity: t > iv.end ? 0 : 1 }}>
       <div style={{ position: "absolute", left: 0, right: 0, top: height * 0.5, transform: `translateY(-50%) scale(${(0.5 + 0.5 * enter) * pulse * (1 + (1 - out) * 0.15)}) rotate(${(1 - enter) * -8}deg)`, opacity: Math.min(1, enter * 1.5) * out, display: "flex", justifyContent: "center" }}>
-        <Logo width={width * 0.96} />
+        <Logo width={width * lw} />
       </div>
       <div style={{ position: "absolute", left: width * 0.14, top: height * 0.5 + width * 0.24, height: 12, width: width * 0.72 * line, background: ORANGE, borderRadius: 6, opacity: out }} />
       {[[0.16, 0.36, 8, 60], [0.86, 0.4, 14, 44], [0.3, 0.64, 20, 36], [0.78, 0.62, 12, 54], [0.5, 0.33, 24, 30], [0.12, 0.54, 28, 26], [0.9, 0.52, 18, 30]].map(([x, y, d, s], i) => (
@@ -54,7 +54,7 @@ const LogoCard: React.FC<{ iv: Iv; bpm: number }> = ({ iv, bpm }) => {
 };
 
 // оранжевая «шторка» на переходе в дроп
-const Wipe: React.FC<{ at: number }> = ({ at }) => {
+export const Wipe: React.FC<{ at: number }> = ({ at }) => {
   const frame = useCurrentFrame(); const { fps, height } = useVideoConfig(); const t = frame / fps;
   if (t < at - 0.3 || t > at + 0.2) return null;
   const up = interpolate(t, [at - 0.3, at - 0.03], [100, 0], clamp);

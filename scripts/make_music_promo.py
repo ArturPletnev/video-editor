@@ -65,6 +65,7 @@ def riser(L):                                          # тональный на
 
 K, C, H, HO = kick(), clap(), hat(), hat(True)
 chords = [(57, [57, 60, 64], 45), (53, [53, 57, 60], 41), (48, [48, 52, 55], 36), (55, [55, 59, 62], 43)]   # Am F C G
+if cfg["music"].get("chords"): chords = [(c[0], c[1], c[2]) for c in cfg["music"]["chords"]]   # своя прогрессия: [[корень, [трезвучие], бас], ...]
 music = np.zeros(N, np.float32); duck_t = []; sfx = np.zeros(N, np.float32)
 cache = {}
 def cached(key, fn): 
@@ -82,6 +83,15 @@ for sec in cfg["music"]["sections"]:
             put(music, HO if q == 3 else H, t0 + BEAT / 2, 0.14)
             if k in ("drop", "drop2"):
                 for s in (1, 3): put(music, H, t0 + s * BEAT / 4, 0.07)
+        if k == "groove":                                # лёгкий грув под голос: мягкая бочка, клэп, хэты, бас на оффбит, пэд и плаки
+            put(music, K, t0, 0.6); duck_t.append(t0)
+            if q in (1, 3): put(music, C, t0, 0.2)
+            put(music, HO if q == 3 else H, t0 + BEAT / 2, 0.09)
+            for s_ in (1, 3): put(music, H, t0 + s_ * BEAT / 4, 0.045)
+            put(music, cached(("b", bassn), lambda: bass(bassn, BEAT * .45)), t0 + BEAT / 2, 0.5)
+            if q == 0: put(music, cached(("p", bar % 4), lambda: pad([m + 12 for m in tri], BEAT * 4)), t0, 0.17)
+            for s_ in range(2):
+                m = tri[[0, 2][s_]] + 12; put(music, cached(("s", m), lambda: saw(m, .14, 1800)), t0 + s_ * BEAT / 2 + BEAT / 4, 0.1)
         if k == "bed":                                  # тихая подложка под речь: пэд и редкий хэт
             if q == 0: put(music, cached(("p", bar % 4), lambda: pad([m + 12 for m in tri], BEAT * 4)), t0, 0.30)
             put(music, H, t0 + BEAT / 2, 0.06)
