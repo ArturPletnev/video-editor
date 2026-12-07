@@ -35,23 +35,23 @@ const Shine: React.FC<{ p: number }> = ({ p }) => (
 
 const CardView: React.FC<{ c: Card }> = ({ c }) => {
   const frame = useCurrentFrame(); const { fps } = useVideoConfig(); const t = frame / fps; const dur = c.end - c.start;
-  const w = c.w ?? 760, h = c.h ?? 430;
+  const w = c.w ?? 700, h = c.h ?? 400;
   const s = spring({ frame, fps, config: { damping: 11, stiffness: 150 } });
   const out = interpolate(t, [dur - 0.22, dur], [1, 0], clamp);
   const shine = interpolate(t, [0.25, 0.9], [0, 1], clamp);
   const rot = (c.rot ?? 0) * (0.4 + 0.6 * s);
   const label = c.label && (
-    <div style={{ position: "absolute", left: 24, bottom: -26, background: ORANGE, color: "#fff", fontFamily, fontWeight: 800, fontSize: 40, letterSpacing: 1.5, padding: "10px 28px", borderRadius: 40, boxShadow: "0 8px 20px rgba(0,0,0,.5)", whiteSpace: "nowrap", transform: `scale(${interpolate(spring({ frame: frame - 8, fps, config: { damping: 10, stiffness: 200 } }), [0, 1], [0.4, 1])})`, transformOrigin: "0 100%" }}>{c.label}</div>
+    <div style={{ position: "absolute", left: 22, bottom: -20, background: ORANGE, color: "#fff", fontFamily, fontWeight: 800, fontSize: 40, letterSpacing: 1.5, padding: "10px 28px", borderRadius: 40, boxShadow: "0 8px 20px rgba(0,0,0,.5)", whiteSpace: "nowrap", transform: `scale(${interpolate(spring({ frame: frame - 8, fps, config: { damping: 10, stiffness: 200 } }), [0, 1], [0.4, 1])})`, transformOrigin: "0 100%" }}>{c.label}</div>
   );
   return (
-    <div style={{ position: "absolute", left: CX - w / 2 + (c.dx ?? 0), top: c.y ?? 250, width: w, height: h, opacity: Math.min(1, s * 1.6) * out, transform: `translateY(${(1 - s) * -220}px) rotate(${rot}deg) scale(${(0.7 + 0.3 * s) * (0.96 + 0.04 * out)})`, transformOrigin: "50% 0%" }}>
+    <div style={{ position: "absolute", left: CX - w / 2 + (c.dx ?? 0), top: c.y ?? 236, width: w, height: h, opacity: Math.min(1, s * 1.6) * out, transform: `translateY(${(1 - s) * -220}px) rotate(${rot}deg) scale(${(0.7 + 0.3 * s) * (0.96 + 0.04 * out)})`, transformOrigin: "50% 0%" }}>
       <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 40, overflow: "hidden", border: "8px solid #fff", boxShadow: "0 18px 44px rgba(0,0,0,.6)", background: DARK }}>
         {c.kind === "image" && <Img src={staticFile(`ad/${c.src}`)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: c.pos ?? "50% 50%", transform: `scale(${1 + 0.06 * (t / dur)})` }} />}
         {c.kind === "video" && <OffthreadVideo src={staticFile(`ad/${c.src}`)} muted startFrom={Math.round((c.ss ?? 0) * fps)} playbackRate={c.rate ?? 1} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: c.pos ?? "50% 50%" }} />}
         {c.kind === "text" && (
           <div style={{ width: "100%", height: "100%", background: `linear-gradient(135deg, ${ORANGE}, #FF4D00)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8 }}>
             {c.emoji && <div style={{ fontSize: 120, lineHeight: 1, transform: `scale(${1 + 0.08 * Math.sin(t * 7)}) rotate(${Math.sin(t * 5) * 6}deg)` }}>{c.emoji}</div>}
-            {(c.text ?? "").split("\n").map((l, i) => <div key={i} style={{ fontFamily, fontWeight: 800, fontSize: 82, lineHeight: 1.05, color: "#fff", letterSpacing: 2, textShadow: "0 6px 14px rgba(0,0,0,.25)" }}>{l}</div>)}
+            {(c.text ?? "").split("\n").map((l, i, arr) => <div key={i} style={{ fontFamily, fontWeight: 800, fontSize: Math.min(82, (w - 80) / (Math.max(...arr.map((x) => x.length)) * 0.82)), lineHeight: 1.05, color: "#fff", letterSpacing: 2, textShadow: "0 6px 14px rgba(0,0,0,.25)" }}>{l}</div>)}
           </div>
         )}
         <Shine p={shine} />
