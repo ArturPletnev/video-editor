@@ -7,6 +7,7 @@ IN="$1"; OUT="$2"
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 FPS_IN=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 "$IN" | awk -F/ '{printf "%d",$1/$2+0.5}')
 MIX=$(( FPS_IN / 30 )); [ "$MIX" -lt 1 ] && MIX=1
+MIX=${ENH_MIX:-$MIX}   # ENH_MIX=2 — меньше «призраков» на быстрых жестах (по умолчанию усредняем все кадры)
 PRE="fps=${FPS_IN},scale=1080:1920:flags=lanczos:force_original_aspect_ratio=increase,crop=1080:1920"
 # Проход 1: анализ движения
 ffmpeg -y -loglevel error -i "$IN" -vf "${PRE},vidstabdetect=shakiness=6:accuracy=15:result=$W/t.trf" -an -f null -

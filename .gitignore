@@ -30,3 +30,4 @@ assets/voices/
 
 # сторонние навыки (MIT), в публичный репо не кладём
 .claude/skills/
+assets/models/
