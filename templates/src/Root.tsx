@@ -4,6 +4,7 @@ import { Reel } from "./Reel";
 import { Promo, PromoProps } from "./Promo";
 import { Rent, RentProps } from "./Rent";
 import { Ad, AdProps } from "./Ad";
+import { Laptop, LaptopProps } from "./Laptop";
 import type { ReelProps } from "./types";
 import preset from "../../presets/default.json";
 
@@ -15,8 +16,11 @@ const rentDefaults: RentProps = { video: "cut.mp4", durationSec: 37, bpm: 120, s
 
 const adDefaults: AdProps = { video: "ad_base.mp4", durationSec: 48, intro: 2.4, outro: 2.6, words: [], cards: [], phone: { start: 0, end: 0, text: "", shrinkAt: 0 }, social: { start: 0, end: 0 }, preset: preset.captions as any };
 
+const laptopDefaults: LaptopProps = { durationSec: 16, phone: "+7 909 592-13-16" };
+
 export const Root: React.FC = () => (
   <>
+  <Composition id="Laptop" component={Laptop} width={1080} height={1920} fps={30} durationInFrames={480} defaultProps={laptopDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Ad" component={Ad} width={1080} height={1920} fps={30} durationInFrames={1500} defaultProps={adDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round((props.intro + props.durationSec + props.outro) * 30) })} />
   <Composition id="Rent" component={Rent} width={1080} height={1920} fps={30} durationInFrames={1110} defaultProps={rentDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Promo" component={Promo} width={1080} height={1920} fps={30} durationInFrames={1143} defaultProps={promoDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
