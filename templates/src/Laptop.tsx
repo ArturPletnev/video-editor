@@ -87,7 +87,8 @@ const EndCard: React.FC<{ phone: string }> = ({ phone }) => {
       <div style={{ position: "absolute", left: width * 0.14, top: height * 0.27 + width * 0.2, height: 12, width: width * 0.72 * Math.min(1, e2), background: ORANGE, borderRadius: 6 }} />
       <div style={{ position: "absolute", left: 0, right: 0, top: height * 0.42, textAlign: "center", fontFamily, fontWeight: 800, fontSize: 66, color: DARK, letterSpacing: 3, opacity: Math.min(1, e2), transform: `translateY(${(1 - e2) * 40}px)` }}>ЗВОНИТЕ • ПИШИТЕ</div>
       <div style={{ position: "absolute", left: 0, right: 0, top: height * 0.5, display: "flex", justifyContent: "center", transform: `scale(${0.5 + 0.5 * e3})`, opacity: Math.min(1, e3 * 1.5) }}><div style={{ background: ORANGE, color: "#fff", fontFamily, fontWeight: 800, fontSize: 68, padding: "24px 50px", borderRadius: 80, boxShadow: "0 14px 34px rgba(255,122,0,.45)" }}>{phone}</div></div>
-      <div style={{ position: "absolute", left: 0, right: 0, top: height * 0.62, display: "flex", justifyContent: "center", gap: 70 }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: height * 0.585, textAlign: "center", fontFamily, fontWeight: 800, fontSize: 54, color: DARK, letterSpacing: 1, opacity: Math.min(1, e3 * 1.5) }}>showbarmenov.ru</div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: height * 0.66, display: "flex", justifyContent: "center", gap: 70 }}>
         {[TgIcon, MaxIcon, WaIcon].map((I, i) => { const s = spring({ frame: frame - 28 - i * 6, fps, config: { damping: 7, stiffness: 190 } }); return <div key={i} style={{ transform: `scale(${0.3 + 0.7 * s})`, opacity: Math.min(1, s * 2), filter: "drop-shadow(0 10px 18px rgba(0,0,0,.35))" }}><I size={170} /></div>; })}
       </div>
     </AbsoluteFill>
@@ -101,7 +102,6 @@ export const Laptop: React.FC<LaptopProps> = ({ phone, durationSec }) => {
   const scroll = ease(t, T.scroll0, T.scroll1, 0, 760);
   const flash = t < T.explode ? 0 : interpolate(t, [T.explode, T.explode + 0.25], [0.8, 0], clamp);
   const fade = interpolate(t, [T.end - 0.3, T.end], [0, 1], clamp);
-  const chip = interpolate(t, [0.3, 0.7, 2.0, 2.4], [0, 1, 1, 0], clamp);
   return (
     <AbsoluteFill style={{ background: "#0d0d0f" }}>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at 30% 25%, rgba(255,122,0,.35), rgba(0,0,0,0) 55%), radial-gradient(ellipse at 85% 60%, rgba(255,90,0,.18), rgba(0,0,0,0) 45%), #0d0d0f" }} />
@@ -116,7 +116,7 @@ export const Laptop: React.FC<LaptopProps> = ({ phone, durationSec }) => {
           </div>
           {/* крышка */}
           <div style={{ position: "absolute", left: -SW / 2 - 18, top: -SH - 36, width: SW + 36, height: SH + 36, transformOrigin: "50% 100%", transform: "rotateX(12deg)", borderRadius: 30, background: "#101012", boxShadow: "0 0 0 3px #3a3b3f" }}>
-            <div style={{ position: "absolute", left: 18, top: 18, width: SW, height: SH, overflow: "hidden", borderRadius: 14, background: "#000" }}><Site scroll={scroll} phone={phone} t={t} /></div>
+            <div style={{ position: "absolute", left: 18, top: 18, width: SW, height: SH, overflow: "hidden", borderRadius: 14, background: "#000" }}><Site scroll={scroll} phone={phone} t={t} /><div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 44, background: "#1b1b1d", display: "flex", alignItems: "center", gap: 10, padding: "0 16px" }}>{["#ff5f57", "#febc2e", "#28c840"].map((c) => <div key={c} style={{ width: 12, height: 12, borderRadius: 6, background: c }} />)}<div style={{ marginLeft: 18, flex: 1, maxWidth: 520, height: 26, borderRadius: 13, background: "#2d2d30", color: "#d8d8d8", fontFamily, fontWeight: 800, fontSize: 14, lineHeight: "26px", textAlign: "center", letterSpacing: 0.5 }}>🔒 showbarmenov.ru</div></div></div>
           </div>
           {/* слой «вылетающих» элементов, поверх экрана, без обрезки */}
           <div style={{ position: "absolute", left: -SW / 2, top: -SH - 18, width: SW, height: SH, transformOrigin: "50% 100%", transform: "rotateX(12deg)", transformStyle: "preserve-3d", pointerEvents: "none" }}>
@@ -124,9 +124,6 @@ export const Laptop: React.FC<LaptopProps> = ({ phone, durationSec }) => {
           </div>
         </div>
       </AbsoluteFill>
-      <div style={{ position: "absolute", left: 0, right: 0, top: 270, display: "flex", justifyContent: "center", opacity: chip, transform: `translateY(${(1 - chip) * -30}px)` }}>
-        <div style={{ background: "rgba(24,24,24,.8)", border: `4px solid ${ORANGE}`, color: "#fff", fontFamily, fontWeight: 800, fontSize: 44, letterSpacing: 2, padding: "16px 40px", borderRadius: 60 }}>КОНЦЕПТ САЙТА SHOW BAR</div>
-      </div>
       <AbsoluteFill style={{ background: "#fff", opacity: flash, pointerEvents: "none" }} />
       <AbsoluteFill style={{ background: "#fff", opacity: fade }} />
       <Sequence from={Math.round(T.end * fps)}><EndCard phone={phone} /></Sequence>
