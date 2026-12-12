@@ -135,7 +135,7 @@ const Snow: React.FC = () => {
   );
 };
 
-const Outro: React.FC<{ start: number; phone: string }> = ({ start, phone }) => {
+export const Outro: React.FC<{ start: number; phone: string }> = ({ start, phone }) => {
   const frame = useCurrentFrame(); const { fps, width, height } = useVideoConfig(); const t = frame / fps;
   if (t < start - 0.01) return null;
   const f0 = Math.round(start * fps);
