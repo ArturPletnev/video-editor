@@ -6,6 +6,7 @@ import { Rent, RentProps } from "./Rent";
 import { Ad, AdProps } from "./Ad";
 import { Laptop, LaptopProps } from "./Laptop";
 import { Trip, TripProps } from "./Trip";
+import { Bumper, BumperProps } from "./Bumper";
 import type { ReelProps } from "./types";
 import preset from "../../presets/default.json";
 
@@ -19,10 +20,13 @@ const adDefaults: AdProps = { video: "ad_base.mp4", durationSec: 48, intro: 2.4,
 
 const tripDefaults: TripProps = { durationSec: 36, bpm: 110, phone: "+7 909 592-13-16", logo: { start: 0, end: 2.18 }, end: { start: 31.6, end: 36 }, shots: [], words: [] };
 
+const bumperDefaults: BumperProps = { mode: "intro", durationSec: 2.4, phone: "+7 909 592-13-16", bpm: 104 };
+
 const laptopDefaults: LaptopProps = { durationSec: 16, phone: "+7 909 592-13-16" };
 
 export const Root: React.FC = () => (
   <>
+  <Composition id="Bumper" component={Bumper} width={1080} height={1920} fps={30} durationInFrames={72} defaultProps={bumperDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Trip" component={Trip} width={1080} height={1920} fps={30} durationInFrames={1080} defaultProps={tripDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Laptop" component={Laptop} width={1080} height={1920} fps={30} durationInFrames={480} defaultProps={laptopDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Ad" component={Ad} width={1080} height={1920} fps={30} durationInFrames={1500} defaultProps={adDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round((props.intro + props.durationSec + props.outro) * 30) })} />
