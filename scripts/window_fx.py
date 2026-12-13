@@ -7,22 +7,36 @@ import argparse, subprocess, sys
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("out"); ap.add_argument("--mode", required=True, choices=["day", "night"])
 ap.add_argument("--ai"); ap.add_argument("--ai-start", type=float, default=0); ap.add_argument("--ai-len", type=float, default=0)
-ap.add_argument("--haze", type=float, default=0.82); ap.add_argument("--dark", type=float, default=0.70); ap.add_argument("--ss", type=float, default=0); ap.add_argument("--t", type=float, default=0)
+ap.add_argument("--blur", type=float, default=0, help="сигма размытия окна (px), 0 = без размытия"); ap.add_argument("--fill-top", type=float, default=0, help="с этой секунды маска окна достаёт до верха кадра (дворовый ракурс, окно обрезано)"); ap.add_argument("--haze", type=float, default=0.82); ap.add_argument("--dark", type=float, default=0.70); ap.add_argument("--ss", type=float, default=0); ap.add_argument("--t", type=float, default=0)
 a = ap.parse_args()
 W, H, FPS = 1080, 1920, 30
+CUR_T = [0.0]
 def window_mask(f, mode):
-    s = cv2.resize(f, (W // 3, H // 3), interpolation=cv2.INTER_AREA); hsv = cv2.cvtColor(s, cv2.COLOR_BGR2HSV); v = hsv[..., 2].astype(np.float32)
+    s = cv2.resize(f, (W // 2, H // 2), interpolation=cv2.INTER_AREA); hsv = cv2.cvtColor(s, cv2.COLOR_BGR2HSV); v = hsv[..., 2].astype(np.float32)
     if mode == "day": m = ((v > 150) & (hsv[..., 1] < 70)).astype(np.uint8)
     else:
         b, r = s[..., 0].astype(np.float32), s[..., 2].astype(np.float32); m = ((b >= r - 6) & (v > 18)).astype(np.uint8)
-    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((21, 21), np.uint8))
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)); m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((45, 45), np.uint8))
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); out = np.zeros_like(m)
     for c in cs:
         if cv2.contourArea(c) > 0.012 * m.size: cv2.drawContours(out, [c], -1, 1, -1)
-    out = cv2.GaussianBlur(out.astype(np.float32), (0, 0), 2.5)
+    if a.fill_top and CUR_T[0] >= a.fill_top:
+        has = out > 0.5; first = has.argmax(0); cols = has.any(0) & (first < 0.45 * out.shape[0])
+        out = np.maximum(out, ((np.arange(out.shape[0])[:, None] < first[None, :]) & cols[None, :]).astype(out.dtype))
+    out = cv2.GaussianBlur(out.astype(np.float32), (0, 0), 5.5)
     return cv2.resize(out, (W, H), interpolation=cv2.INTER_LINEAR).clip(0, 1)
 def proc(f, mode, ai=None):
     m = window_mask(f, mode); ff = f.astype(np.float32)
+    if a.blur > 0 and ai is None:
+        ys = np.where(m.max(1) > 0.5)[0]; y0, y1 = (ys.min(), ys.max()) if len(ys) else (0, H); yn = np.clip((np.arange(H) - y0) / max(y1 - y0, 1), 0, 1)[:, None, None]
+        sm = cv2.resize(ff, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+        strong = cv2.resize(cv2.GaussianBlur(sm, (0, 0), a.blur / 2), (W, H), interpolation=cv2.INTER_LINEAR); mild = cv2.resize(cv2.GaussianBlur(sm, (0, 0), a.blur / 8), (W, H), interpolation=cv2.INTER_LINEAR)
+        w = np.clip(1.25 - 1.4 * yn, 0, 1); bl = strong * w + mild * (1 - w)
+        if mode == "day": bl = bl * 0.85 + np.array([228, 230, 232], np.float32) * 0.15
+        else:
+            k = (0.16 + 0.30 * yn); d = 255 * (1 - np.exp(-bl * k / 55)) * 0.55; bl = np.minimum(d, bl * k)
+        out = ff * (1 - m[..., None]) + bl * m[..., None]
+        return out.clip(0, 255).astype(np.uint8)
     if ai is not None: out = ff * (1 - m[..., None]) + ai.astype(np.float32) * m[..., None]
     elif mode == "day":
         ys = np.where(m.max(1) > 0.5)[0]; y0, y1 = (ys.min(), ys.max()) if len(ys) else (0, H); yn = np.clip((np.arange(H) - y0) / max(y1 - y0, 1), 0, 1)
@@ -42,7 +56,7 @@ ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "
 for i in range(n0, n):
     ok, f = cap.read()
     if not ok: break
-    t = i / FPS; ai = None
+    t = i / FPS; ai = None; CUR_T[0] = t
     if ai_cap is not None and a.ai_start <= t < a.ai_start + a.ai_len:
         ai_cap.set(cv2.CAP_PROP_POS_FRAMES, int(round((t - a.ai_start) * FPS))); ok2, g = ai_cap.read()
         if ok2:
