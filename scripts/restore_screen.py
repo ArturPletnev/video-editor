@@ -5,12 +5,12 @@ usage: restore_screen.py <ai.mp4 720x1280> <оригинал.mp4 1080x1920 то�
 (подогнанными по сдвигу), а бокал, рука и всё, что отличается от свечения, остаётся от ИИ."""
 import argparse, subprocess
 import cv2, numpy as np
-ap = argparse.ArgumentParser(); ap.add_argument("ai"); ap.add_argument("orig"); ap.add_argument("out"); ap.add_argument("--still", type=int, default=-1); ap.add_argument("--png", default="/tmp/still.png"); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("ai"); ap.add_argument("orig"); ap.add_argument("out"); ap.add_argument("--still", type=int, default=-1); ap.add_argument("--spill-frames", type=int, default=50, help="сколько первых кадров вычищать отблеск экрана на стене (дальше он не нужен, а сдвиг человека даёт артефакты)"); ap.add_argument("--png", default="/tmp/still.png"); a = ap.parse_args()
 W, H = 1080, 1920
 def screen_mask(ai):
     hsv = cv2.cvtColor(ai, cv2.COLOR_BGR2HSV); h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    glow2 = (((h <= 24) | (h >= 160)) & (s >= 15) & (s <= 188) & (v >= 170)).astype(np.uint8)      # внутри экрана порог мягче: свечение неравномерное
-    glow = (((h <= 22) | (h >= 165)) & (s >= 25) & (s <= 180) & (v >= 225)).astype(np.uint8)
+    glow2 = (((h <= 24) | (h >= 160)) & (s >= 15) & (s <= 215) & (v >= 200)).astype(np.uint8)      # внутри экрана порог мягче: свечение неравномерное
+    glow = (((h <= 22) | (h >= 165)) & (s >= 25) & (s <= 215) & (v >= 236)).astype(np.uint8)
     small = cv2.resize(glow, (W // 4, H // 4), interpolation=cv2.INTER_AREA); small = cv2.morphologyEx(small, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     cs, _ = cv2.findContours(small, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); cs = [c for c in cs if cv2.contourArea(c) >= 120]
     if not cs: return None, glow2
@@ -39,6 +39,14 @@ while True:
             M = np.float32([[1, 0, -dx], [0, 1, -dy]]); ow = cv2.warpAffine(o, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)     # оригинал, совмещённый с ИИ
             rep = cv2.GaussianBlur(((quad > 0) & (glow > 0)).astype(np.float32), (0, 0), 1.5); rep = cv2.erode(rep, np.ones((3, 3), np.uint8)); rep = cv2.GaussianBlur(rep, (0, 0), 1.0)
             out = (ai.astype(np.float32) * (1 - rep[..., None]) + ow.astype(np.float32) * rep[..., None]).clip(0, 255).astype(np.uint8)
+            # отблеск «света от экрана» на стене: вычитаем плавную разницу ИИ-кадра и оригинала там, где это серая стена (насыщенный бокал и резкие края не трогаем)
+            ry0, ry1, rx0, rx1 = max(last[2] - 560, 0), max(last[2] - 12, 1), max(last[0] - 360, 0), min(last[1] + 360, W)   # только стена над монитором
+            ac = out[ry0:ry1, rx0:rx1].astype(np.float32); oc = ow[ry0:ry1, rx0:rx1].astype(np.float32); d = ac - oc
+            dl = cv2.GaussianBlur(d, (0, 0), 28); edge = cv2.GaussianBlur(np.abs(d - dl).mean(2), (0, 0), 10)
+            ha = cv2.cvtColor(out[ry0:ry1, rx0:rx1], cv2.COLOR_BGR2HSV); ho = cv2.cvtColor(ow[ry0:ry1, rx0:rx1], cv2.COLOR_BGR2HSV)
+            wall = ((ho[..., 1] < 80) & (ha[..., 1] < 235) & (ho[..., 2] > 60)).astype(np.float32); wall = cv2.GaussianBlur(cv2.erode(wall, np.ones((9, 9), np.uint8)), (0, 0), 8)
+            fade = min(1.0, max(0.0, (a.spill_frames - i) / 15.0)); wgt = np.clip(1.0 - edge / 40.0, 0, 1) * wall * fade
+            if fade > 0: out[ry0:ry1, rx0:rx1] = (ac - dl * wgt[..., None]).clip(0, 255).astype(np.uint8)
     if a.still >= 0:
         if i == a.still: cv2.imwrite(a.png, out); break
     else: w.stdin.write(out.tobytes())
