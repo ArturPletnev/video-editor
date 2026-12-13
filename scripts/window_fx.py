@@ -7,7 +7,7 @@ import argparse, subprocess, sys
 import cv2, numpy as np
 ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("out"); ap.add_argument("--mode", required=True, choices=["day", "night"])
 ap.add_argument("--ai"); ap.add_argument("--ai-start", type=float, default=0); ap.add_argument("--ai-len", type=float, default=0)
-ap.add_argument("--blur", type=float, default=0, help="сигма размытия окна (px), 0 = без размытия"); ap.add_argument("--fill-top", type=float, default=0, help="с этой секунды маска окна достаёт до верха кадра (дворовый ракурс, окно обрезано)"); ap.add_argument("--haze", type=float, default=0.82); ap.add_argument("--dark", type=float, default=0.70); ap.add_argument("--ss", type=float, default=0); ap.add_argument("--t", type=float, default=0)
+ap.add_argument("--blur", type=float, default=0, help="сигма размытия окна (px), 0 = без размытия"); ap.add_argument("--fill-top", type=float, default=0, help="с этой секунды маска окна достаёт до верха кадра (дворовый ракурс, окно обрезано)"); ap.add_argument("--top-from", type=float, default=0, help="с этой секунды верх кадра уходит в дымку (день) или в темноту (ночь): прячет дом на дворовом ракурсе"); ap.add_argument("--top-h", type=float, default=0.50); ap.add_argument("--haze", type=float, default=0.82); ap.add_argument("--dark", type=float, default=0.70); ap.add_argument("--ss", type=float, default=0); ap.add_argument("--t", type=float, default=0)
 a = ap.parse_args()
 W, H, FPS = 1080, 1920, 30
 CUR_T = [0.0]
@@ -20,6 +20,7 @@ def window_mask(f, mode):
     cs, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE); out = np.zeros_like(m)
     for c in cs:
         if cv2.contourArea(c) > 0.012 * m.size: cv2.drawContours(out, [c], -1, 1, -1)
+    if mode == "day": out = out * np.clip((v - 18) / 32, 0, 1)      # тёмные предметы (шторка) в маску не попадают
     if a.fill_top and CUR_T[0] >= a.fill_top:
         has = out > 0.5; first = has.argmax(0); cols = has.any(0) & (first < 0.45 * out.shape[0])
         out = np.maximum(out, ((np.arange(out.shape[0])[:, None] < first[None, :]) & cols[None, :]).astype(out.dtype))
@@ -63,6 +64,9 @@ for i in range(n0, n):
             ai = cv2.resize(g, (W, H), interpolation=cv2.INTER_CUBIC)
             fade = min(1.0, (t - a.ai_start) / 0.25, (a.ai_start + a.ai_len - t) / 0.25)     # плавный вход/выход ИИ-кадров
     o = proc(f, a.mode, ai)
+    if a.top_from and t >= a.top_from:
+        al = np.clip((a.top_h * H - np.arange(H)) / (0.3 * H), 0, 1) * 0.93; col = np.array([234, 233, 230] if a.mode == "day" else [22, 16, 12], np.float32)   # BGR
+        o = (o.astype(np.float32) * (1 - al[:, None, None]) + col * al[:, None, None]).astype(np.uint8)
     if ai is not None and fade < 1.0: o = (proc(f, a.mode).astype(np.float32) * (1 - fade) + o.astype(np.float32) * fade).astype(np.uint8)
     ff.stdin.write(o.tobytes())
 ff.stdin.close(); ff.wait(); print("готово", a.out)
