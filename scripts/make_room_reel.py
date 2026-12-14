@@ -5,7 +5,7 @@
 и на нём делаются переходы день<->ночь (xfade). A: шторки (smoothleft/right), стык во двор вверх. B: радиальные (circleopen/close) и вертикальные. C: БЕЗ ИИ (day_noai/night_noai: дымка в окне днём, затемнение ночью): длинный ход камеры 1.3..9 с, 2 смены в нём + стык во двор."""
 import argparse, pathlib, subprocess
 root = pathlib.Path(__file__).resolve().parent.parent; R = root / "projects/room"
-ap = argparse.ArgumentParser(); ap.add_argument("variant", choices=["A", "B", "C", "D", "C2", "D2", "ALT"]); ap.add_argument("song"); ap.add_argument("--music-start", type=float, default=22.97)
+ap = argparse.ArgumentParser(); ap.add_argument("variant", choices=["A", "B", "C", "D", "C2", "D2", "ALT", "D3"]); ap.add_argument("song"); ap.add_argument("--music-start", type=float, default=22.97)
 ap.add_argument("--night-off", type=float, default=0.5); ap.add_argument("--speed", type=float, default=0.45); a = ap.parse_args()
 OFF = {"d": 0.0, "n": a.night_off}
 def S(k, ss, dur, r=1.0, crop=None): return dict(k=k, ss=ss, dur=dur, r=r, crop=crop, out=dur / r)
@@ -16,7 +16,9 @@ def pan(P0, P1, r, kinds, X, bounds=None):
         t0 = 0.0 if i == 0 else bounds[i - 1] - X / 2; t1 = total if i == n - 1 else bounds[i] + X / 2
         segs.append(S(k, P0 + r * t0 - OFF[k], r * (t1 - t0), r))
     return segs
-if a.variant == "ALT":     # понравившийся «alt»: шторка и плавное чередование день/ночь по 2 доли, окно НЕ обрабатывается (оригинальные клипы)
+if a.variant == "D3":      # вид из окна по маске нейросети; только широкие кадры (p=1.5..5.7), замедление 0.4, день->ночь->день по таймлапсу
+    OFF["n"] = 0.0; X = 1.0; segs = pan(0.0, 4.2, 0.4, "dnd", X, [1.75, 5.25]); trs = [("fade", X)] * 2
+elif a.variant == "ALT":     # понравившийся «alt»: шторка и плавное чередование день/ночь по 2 доли, окно НЕ обрабатывается (оригинальные клипы)
     B = 60 / 95.1; X = 0.55; segs = pan(0.0, 21 * B, 1.0, "dndndndndn", X, [B * k for k in (3, 5, 7, 9, 11, 13, 15, 17, 19)]); trs = [("fade", X)] * 9
 elif a.variant == "C2":      # без ИИ, без блюра, без замедления; дворовые кадры кадрированы (дом сверху обрезан)
     YC = (1.4, 0.5, 1.0); segs = [S("d", 0, 1.3)] + pan(1.3, 9.0, 1.0, "dndnd", 0.9) + [S("d", 10.6, 4.0, 1.0, YC), S("n", 9.9, 2.7, 1.0, YC)]
@@ -41,7 +43,7 @@ else:
 parts = []
 for i, s in enumerate(segs):
     f = f"[{0 if s['k'] == 'd' else 1}:v]trim=start={s['ss']:.3f}:duration={s['dur']:.3f},setpts=PTS-STARTPTS"
-    if s["r"] != 1.0: f += f",setpts=PTS/{s['r']},minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1"
+    if s["r"] != 1.0: f += f",setpts=PTS/{s['r']},minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:search_param=48"
     else: f += ",fps=30"
     if s["crop"]: z, fx, fy = s["crop"]; f += f",crop=iw/{z}:ih/{z}:(iw-iw/{z})*{fx}:(ih-ih/{z})*{fy},scale=1080:1920:flags=lanczos"
     parts.append(f + f",format=yuv420p[s{i}]")
@@ -51,6 +53,6 @@ for i in range(1, len(segs)):
 total = length; parts.append(f"[{cur}]fade=t=out:st={total - 0.5:.2f}:d=0.5,format=yuv420p[o]")
 dst = root / f"output/room_{a.variant}.mp4"; dst.parent.mkdir(exist_ok=True)
 af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={total - 1.0:.2f}:d=1.0"
-subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(R / {"ALT": "day.mp4", "C": "day_noai.mp4", "C2": "day_noai2.mp4", "D": "day_plate.mp4", "D2": "day_plate2.mp4"}.get(a.variant, "day_full.mp4")), "-i", str(R / {"ALT": "night.mp4", "C": "night_noai.mp4", "C2": "night_noai2.mp4", "D": "night_plate.mp4", "D2": "night_plate2.mp4"}.get(a.variant, "night_full.mp4")), "-ss", str(a.music_start), "-t", f"{total:.2f}", "-i", a.song,
+subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(R / {"D3": "day_p5.mp4", "ALT": "day.mp4", "C": "day_noai.mp4", "C2": "day_noai2.mp4", "D": "day_plate.mp4", "D2": "day_plate2.mp4"}.get(a.variant, "day_full.mp4")), "-i", str(R / {"D3": "night_p5.mp4", "ALT": "night.mp4", "C": "night_noai.mp4", "C2": "night_noai2.mp4", "D": "night_plate.mp4", "D2": "night_plate2.mp4"}.get(a.variant, "night_full.mp4")), "-ss", str(a.music_start), "-t", f"{total:.2f}", "-i", a.song,
                 "-filter_complex", ";".join(parts), "-af", af, "-map", "[o]", "-map", "2:a", "-c:v", "libx264", "-crf", "16", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(dst)], check=True)
 print(dst, f"{total:.1f} с")
