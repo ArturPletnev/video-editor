@@ -7,6 +7,7 @@ import { Ad, AdProps } from "./Ad";
 import { Laptop, LaptopProps } from "./Laptop";
 import { Trip, TripProps } from "./Trip";
 import { Bumper, BumperProps } from "./Bumper";
+import { RouteMap, RouteMapProps } from "./RouteMap";
 import type { ReelProps } from "./types";
 import preset from "../../presets/default.json";
 
@@ -22,11 +23,14 @@ const tripDefaults: TripProps = { durationSec: 36, bpm: 110, phone: "+7 909 592-
 
 const bumperDefaults: BumperProps = { mode: "intro", durationSec: 2.4, phone: "+7 909 592-13-16", bpm: 104 };
 
+const routeDefaults: RouteMapProps = { durationSec: 5, route: [[0, 0], [10, 10]], map13: { w: 1280, h: 2560 }, map16: { ox: 0, oy: 0, w: 2304, h: 2048 }, from: "СКЛАД", to: "ФЕРМА БЕНУА" };
+
 const laptopDefaults: LaptopProps = { durationSec: 16, phone: "+7 909 592-13-16" };
 
 export const Root: React.FC = () => (
   <>
   <Composition id="Bumper" component={Bumper} width={1080} height={1920} fps={30} durationInFrames={72} defaultProps={bumperDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
+  <Composition id="RouteMap" component={RouteMap} width={1080} height={1920} fps={30} durationInFrames={150} defaultProps={routeDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Trip" component={Trip} width={1080} height={1920} fps={30} durationInFrames={1080} defaultProps={tripDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Laptop" component={Laptop} width={1080} height={1920} fps={30} durationInFrames={480} defaultProps={laptopDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round(props.durationSec * 30) })} />
   <Composition id="Ad" component={Ad} width={1080} height={1920} fps={30} durationInFrames={1500} defaultProps={adDefaults} calculateMetadata={({ props }) => ({ durationInFrames: Math.round((props.intro + props.durationSec + props.outro) * 30) })} />
