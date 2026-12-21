@@ -11,14 +11,14 @@ for line in (root / ".env").read_text().splitlines() if (root / ".env").exists()
 KEY = os.environ.get("DASHSCOPE_API_KEY"); HOST = os.environ.get("DASHSCOPE_HOST", "https://dashscope-intl.aliyuncs.com")
 ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=["t2v", "i2v"]); ap.add_argument("prompt"); ap.add_argument("out")
 ap.add_argument("--image"); ap.add_argument("--last"); ap.add_argument("--dur", type=int, default=5); ap.add_argument("--res", default="720P", choices=["720P", "1080P"])
-ap.add_argument("--ratio", default="9:16"); ap.add_argument("--audio"); ap.add_argument("--neg", default=""); ap.add_argument("--dry-run", action="store_true")
+ap.add_argument("--ratio", default="9:16"); ap.add_argument("--audio"); ap.add_argument("--neg", default=""); ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--no-extend", action="store_true", help="не переписывать промт моделью")
 ap.add_argument("--model-t2v", default="wan2.7-t2v"); ap.add_argument("--model-i2v", default="wan2.7-i2v-2026-04-25")
 a = ap.parse_args()
 price = {"720P": 0.10, "1080P": 0.15}[a.res] * a.dur
 data_url = lambda p: f"data:{mimetypes.guess_type(p)[0] or 'image/jpeg'};base64," + base64.b64encode(pathlib.Path(p).read_bytes()).decode()
 inp = {"prompt": a.prompt}
 if a.neg: inp["negative_prompt"] = a.neg
-par = {"resolution": a.res, "duration": a.dur, "prompt_extend": True, "watermark": False}
+par = {"resolution": a.res, "duration": a.dur, "prompt_extend": not a.no_extend, "watermark": False}
 if a.mode == "t2v":
     model = a.model_t2v; par["ratio"] = a.ratio
 else:
