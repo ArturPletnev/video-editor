@@ -41,3 +41,11 @@ distorted face, changed face, extra fingers, extra hands, deformed anatomy, extr
 - Клип 2 (от последнего кадра клипа 1): со 2-й секунды появилось другое лицо (волосы, щетина, полка за спиной). Взяты только первые 3,1 с, где лица в кадре нет. Подача получилась лишь как «рука берёт бокал».
 - На повтор: в промте клипа 2 указать «face stays out of frame, camera on hands and glass» и негатив «face visible». Стоимость ещё ≈ $0,50.
 - Итог в одну склейку: логотип + клип 1 + начало клипа 2 + финальная заставка, 13,7 с, без музыки.
+
+## Итоговая сборка (2026-12-21)
+Артур снял ролик приготовления сам (горизонтальный 640×360, 10 с). ИИ оживил только два фото в 9:16 (Wan 2.7 i2v 720P, 3 с, ≈ $0,30 каждое, `--no-extend`):
+- Клип 1 (фото: бармен у стола с ингредиентами): «The bartender in the photo smiles at the camera and gestures invitingly with his gloved hand toward the bar, inviting the viewer to watch the cocktail being prepared. Keep the same face, the same room, the same bottles and tools, the same lighting. Stable camera, natural motion.»
+- Клип 2 (фото: бармен с коктейлем): «The bartender in the photo smiles and extends the finished espresso martini toward the camera, handing the cocktail over to the viewer. Keep the same face, the same glass with the foam and three coffee beans, the same room and lighting. Stable camera, natural motion.»
+- Негатив: distorted face, changed face, extra fingers, extra hands, deformed anatomy, extra people, text, logo, watermark, flicker, camera shake, glow, light leaks, scene cut, new objects.
+- Лицо при i2v с готового фото в 9:16 сохранилось (в отличие от клипа 2 пробы с обрезанного кадра). Горизонтальный ролик вставлен «fit» на чёрном фоне. Сборка: две версии, с заставками (21,2 с) и без (15,5 с).
+- Всего на ИИ по этой теме потрачено около $2,60 (проба $1,00, неудачная 10-секундная генерация $1,00, оживление фото $0,60).
