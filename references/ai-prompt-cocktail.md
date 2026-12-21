@@ -1,0 +1,37 @@
+# Промты для ИИ-видео: коктейль эспрессо-мартини
+
+Сохранено 2026-12-21. Здесь только тексты промтов и план, без ключей, имён и ссылок. Платный запуск только по согласованию с владельцем: сначала цена и `--dry-run` (AGENTS п.7), в промте только то, что просили, плюс негативный (AGENTS п.6).
+
+## 1. Рекламный ролик с раскадровкой (адаптация промта про тирамису)
+
+10 с, 16:9, по раскадровке из кадров. Для рилса заменить 16:9 на 9:16. 20 кадров за 10 с — слишком много (0,5 с на кадр): оставить 8-10 ключевых кадров или разбить на 2-3 клипа по 5 с. Нужна модель с картинками-референсами. ИИ всегда 720P.
+
+```
+Create a 10-second, 16:9 ultra-photorealistic luxury cocktail commercial following all storyboard frames in exact chronological order. Maintain a matte-black bar top, absolute black background, elegant hands in black nitrile gloves, warm directional studio lighting and premium beverage aesthetics. Show ice falling into a steel shaker, measured pours of vodka, coffee liqueur and fresh espresso, a hard shake with condensation on the metal, straining a velvety espresso martini through a fine strainer into a chilled coupe glass, a thick creamy foam forming on top, placing three coffee beans on the foam, and wiping a drop from the rim. Finish with a slow cinematic push-in on the finished cocktail with glistening foam and condensation on the glass. Combine stabilized first-person POV, extreme macro shots, 45° close-ups and precise overhead compositions, with three controlled speed ramps during the ice drop, the espresso pour and the strain into the glass. Use realistic liquid and ice physics, seamless visual continuity, luxury Italian jazz house music at 120 BPM and synchronized bar ASMR (ice, shaker, pour). No faces, extra hands, distorted anatomy, inconsistent ingredients or glassware, camera shake, text, logos, narration or vocals.
+```
+
+## 2. Оживление фото бармена (рилс 9:16, два клипа по 5 с)
+
+Исходник: фото бармена с шейкером (1536×1024), для рилса обрезано до 9:16 (`crop=576:1024:480:0`, затем 720×1280), первый кадр `projects/mart/first_frame.jpg` (не в git). Wan 2.7 i2v (`scripts/ai_video.py i2v ... --image кадр.jpg --dur 5 --res 720P --ratio 9:16 --dry-run`) или HappyWan (нужен workspace ID Alibaba).
+
+Клип 1, первый кадр — фото. Начало работы:
+```
+The bartender in the photo starts working: he shakes the steel shaker with confident rhythmic motion, smiling at the camera, then opens it and pours the espresso martini through a strainer into a chilled coupe glass on the bar. Keep the same room, the same people in the background, the same lighting and the same face. Stable camera, natural motion, realistic liquid physics.
+```
+Клип 2, первый кадр — последний кадр клипа 1. Подача:
+```
+The bartender places the finished espresso martini with a creamy foam and three coffee beans on the bar and slides it toward the camera, then hands it to a guest with a friendly smile. Keep the same room, the same lighting and the same face. Stable camera, natural motion, realistic liquid physics.
+```
+Негативный промт (общий для обоих):
+```
+distorted face, changed face, extra fingers, extra hands, deformed anatomy, extra people, text, logo, watermark, flicker, camera shake, glow, light leaks, blur, new objects
+```
+
+## Стоимость (оценка на 2026-12-21, не сверена до цента)
+- HappyWan 720P ≈ $0,10/с (Prime ≈ $0,14/с), Wan 2.7 i2v 720P $0,10/с. Два клипа по 5 с ≈ $1,0-1,4, с одним перегенерированием вдвое больше.
+- Проба 3 с на 480P ≈ $0,15 (по сторонним данным).
+- Эндпоинт HappyWan: `https://{WorkspaceId}.ap-southeast-1.maas.aliyuncs.com/...`, не `dashscope-intl`.
+
+## Риски
+- Лицо может «плыть»: если проба плохая, снять реальный кадр подачи, ИИ оставить для фона.
+- Музыку лучше накладывать отдельно (актуальные треки из библиотеки Instagram при ручной публикации).
