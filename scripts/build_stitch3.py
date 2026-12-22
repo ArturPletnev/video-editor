@@ -27,10 +27,10 @@ def lt(t):  # время слоя (с) для времени ИСХОДНОГО 
     if 8.0 <= t < 8.9: return (t - 8.0) * 0.5                 # чуть выглядывает: только голова из холста
     if 8.9 <= t < 9.65: return 0.45 + 0.04 * np.sin((t - 8.9) * 5)
     if 9.65 <= t < 10.0: return 0.45 * (1 - (t - 9.65) / 0.35)
-    if 12.0 <= t < 14.2: return (t - 12.0)
-    if 14.2 <= t < 14.6: return 2.2 * (1 - (t - 14.2) / 0.4)
+    if 12.5 <= t < 14.5: return (t - 12.5)
+    if 14.5 <= t < 14.9: return 2.0 * (1 - (t - 14.5) / 0.4)
     return None
-out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "projects/st/v6.mp4"], stdin=subprocess.PIPE)
+out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "projects/st/v7.mp4"], stdin=subprocess.PIPE)
 for k, f in enumerate(frames(SRC, W, H, T0, T1 - T0)):
     t = T0 + k / 30; l = lt(t); f = f.copy()
     if l is not None:

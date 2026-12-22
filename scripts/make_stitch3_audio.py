@@ -44,8 +44,8 @@ for bar in range(int(DUR / (4 * B)) + 2):
 sfx = np.zeros(N, dtype=np.float32)
 put(sfx, pop(), 8.1, .6); put(sfx, squeak(800, 1400, .18), 8.2, .35)
 put(sfx, gasp(), 9.65, .8); put(sfx, whoosh(400, 1800, .3), 9.65, .3); put(sfx, unpop(), 9.9, .8)
-put(sfx, pop(), 12.1, .8); put(sfx, squeak(850, 1600, .2), 12.2, .5)
-put(sfx, gasp(), 14.2, .8); put(sfx, whoosh(400, 1800, .3), 14.2, .3); put(sfx, unpop(), 14.45, .8)
+put(sfx, pop(), 12.6, .8); put(sfx, squeak(850, 1600, .2), 12.7, .5)
+put(sfx, gasp(), 14.5, .8); put(sfx, whoosh(400, 1800, .3), 14.5, .3); put(sfx, unpop(), 14.75, .8)
 for name, x in (("music", music), ("sfx", sfx)):
     x = x[:int(DUR * SR)]; x = x / max(1e-9, np.abs(x).max()) * .9
     with wave.open(str(out / f"{name}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype(np.int16).tobytes())
