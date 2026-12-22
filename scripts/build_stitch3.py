@@ -3,8 +3,8 @@
 Стич появляется, пока Артур работает, и прячется в картину в момент поворота головы, два раза. Слой берётся только там, где ИИ-кадр
 отличается от настоящего (маска), и подстраивается под лёгкое дрожание камеры (фазовая корреляция). Выход: projects/st/v3.mp4 (без звука)."""
 import subprocess, numpy as np, cv2, sys
-SRC = "input/inbox/20261221_205453.mp4"; AI = "projects/st/s1_ai.mp4"; RIN = "projects/st/s1_in.mp4"
-T0, T1 = 9.0, 25.3; W, H = 1080, 1920; X0, X1, Y0, Y1 = 0, 520, 330, 1380
+SRC = "projects/st/real_full.mkv"; AI = "projects/st/s1_ai.mp4"; RIN = "projects/st/s1_in.mp4"
+T0, T1 = 0.0, 28.0; W, H = 1080, 1920; X0, X1, Y0, Y1 = 0, 520, 330, 1380
 def frames(path, w, h, ss=None, t=None):
     cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(ss)] if ss is not None else []) + (["-t", str(t)] if t else []) + ["-i", path, "-vf", f"fps=30,scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE); n = w * h * 3
@@ -23,13 +23,14 @@ for i in range(n):
     keep = cv2.dilate(keep, np.ones((21, 21), np.uint8)); M.append(cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 6))
 ref = cv2.cvtColor(R[60], cv2.COLOR_BGR2GRAY).astype(np.float32); win = cv2.createHanningWindow(ref.shape[::-1], cv2.CV_32F)
 E = [cv2.phaseCorrelate(ref, cv2.cvtColor(r, cv2.COLOR_BGR2GRAY).astype(np.float32), win)[0] for r in R]  # сдвиг каждого кадра слоя относительно опорного
-def lt(t):  # время слоя (с) для времени исходника t; начало поворота головы по движению: 15,0 и 20,0 с
-    if 12.4 <= t < 15.0: return t - 12.4                       # вылезает и подглядывает
-    if 15.0 <= t < 15.8: return 2.6 - (t - 15.0) * 3.25        # быстро прячется, когда начал поворачиваться
-    if 17.0 <= t < 20.0: return t - 17.0                       # второй раз подглядывает
-    if 20.0 <= t < 20.7: return 3.0 - (t - 20.0) * 4.3         # прячется на большом повороте
+def lt(t):  # время слоя (с) для времени ИСХОДНОГО видео (без вырезок). Артур: 8 с чуть выглядывает, 10 пропал, 12 вылезает, 14–15 прячется перед поворотом головы (~14,6)
+    if 8.0 <= t < 8.9: return (t - 8.0) * 0.5                 # чуть выглядывает: только голова из холста
+    if 8.9 <= t < 9.65: return 0.45 + 0.04 * np.sin((t - 8.9) * 5)
+    if 9.65 <= t < 10.0: return 0.45 * (1 - (t - 9.65) / 0.35)
+    if 12.0 <= t < 14.2: return (t - 12.0)
+    if 14.2 <= t < 14.6: return 2.2 * (1 - (t - 14.2) / 0.4)
     return None
-out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "projects/st/v3.mp4"], stdin=subprocess.PIPE)
+out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "projects/st/v6.mp4"], stdin=subprocess.PIPE)
 for k, f in enumerate(frames(SRC, W, H, T0, T1 - T0)):
     t = T0 + k / 30; l = lt(t); f = f.copy()
     if l is not None:
