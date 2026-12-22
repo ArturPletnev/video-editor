@@ -23,11 +23,11 @@ for i in range(n):
     keep = cv2.dilate(keep, np.ones((21, 21), np.uint8)); M.append(cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 6))
 ref = cv2.cvtColor(R[60], cv2.COLOR_BGR2GRAY).astype(np.float32); win = cv2.createHanningWindow(ref.shape[::-1], cv2.CV_32F)
 E = [cv2.phaseCorrelate(ref, cv2.cvtColor(r, cv2.COLOR_BGR2GRAY).astype(np.float32), win)[0] for r in R]  # сдвиг каждого кадра слоя относительно опорного
-def lt(t):  # время слоя (с) для времени исходника t, либо None
-    if 12.5 <= t < 14.5: return t - 12.5
-    if 14.5 <= t < 16.5: return 2.0 - (t - 14.5)
-    if 17.3 <= t < 19.3: return t - 17.3
-    if 19.3 <= t < 20.1: return 2.0 - (t - 19.3) * 2.5
+def lt(t):  # время слоя (с) для времени исходника t; начало поворота головы по движению: 15,0 и 20,0 с
+    if 12.4 <= t < 15.0: return t - 12.4                       # вылезает и подглядывает
+    if 15.0 <= t < 15.8: return 2.6 - (t - 15.0) * 3.25        # быстро прячется, когда начал поворачиваться
+    if 17.0 <= t < 20.0: return t - 17.0                       # второй раз подглядывает
+    if 20.0 <= t < 20.7: return 3.0 - (t - 20.0) * 4.3         # прячется на большом повороте
     return None
 out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "projects/st/v3.mp4"], stdin=subprocess.PIPE)
 for k, f in enumerate(frames(SRC, W, H, T0, T1 - T0)):

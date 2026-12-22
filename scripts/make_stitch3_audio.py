@@ -40,13 +40,12 @@ for bar in range(int(DUR / (4 * B)) + 2):
         for m in ch: put(music, pluck(m + 12, .3), t0 + k * B, .13)
     mel = [(0, 76), (.5, 79), (1, 81), (1.5, 79), (2, 76), (3, 74)] if bar % 2 == 0 else [(0, 77), (.5, 81), (1, 84), (1.5, 81), (2, 79), (3, 76)]
     for k, m in mel: put(music, marimba(m), t0 + k * B, .35)
-# звуки по событиям ролика (время ролика = время исходника − 9 с):
-# 1-е выглядывание 3.5–5.5, прячется на повороте 5.5–7.3; 2-е выглядывание 8.3–10.3, прячется 10.3–10.9
+# звуки по событиям (время ролика = время исходника − 9 с): подглядывает 3.4–6.0, прячется 6.0–6.8; подглядывает 8.0–11.0, прячется 11.0–11.7
 sfx = np.zeros(N, dtype=np.float32)
-put(sfx, pop(), 3.9, .8); put(sfx, squeak(800, 1500, .2), 4.0, .5)
-put(sfx, gasp(), 5.5, .8); put(sfx, whoosh(400, 1800, .4), 5.5, .3); put(sfx, unpop(), 6.9, .8); put(sfx, squeak(1700, 900, .2), 6.0, .5)
-put(sfx, pop(), 8.7, .8); put(sfx, squeak(850, 1600, .2), 8.8, .5)
-put(sfx, gasp(), 10.3, .8); put(sfx, whoosh(400, 1800, .3), 10.3, .3); put(sfx, unpop(), 10.7, .8); put(sfx, squeak(1700, 900, .15), 10.4, .5)
+put(sfx, pop(), 3.8, .8); put(sfx, squeak(800, 1500, .2), 3.9, .5)
+put(sfx, gasp(), 6.0, .8); put(sfx, whoosh(400, 1800, .35), 6.0, .3); put(sfx, unpop(), 6.6, .8)
+put(sfx, pop(), 8.4, .8); put(sfx, squeak(850, 1600, .2), 8.5, .5)
+put(sfx, gasp(), 11.0, .8); put(sfx, whoosh(400, 1800, .3), 11.0, .3); put(sfx, unpop(), 11.5, .8)
 for name, x in (("music", music), ("sfx", sfx)):
     x = x[:int(DUR * SR)]; x = x / max(1e-9, np.abs(x).max()) * .9
     with wave.open(str(out / f"{name}.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32767).astype(np.int16).tobytes())
