@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Ролик «Стич подглядывает»: цельный настоящий дубль 9–25,3 с, поверх него слой Стича из ИИ-вставки (projects/st/s1_ai.mp4).
+Стич появляется, пока Артур работает, и прячется в картину в момент поворота головы, два раза. Слой берётся только там, где ИИ-кадр
+отличается от настоящего (маска), и подстраивается под лёгкое дрожание камеры (фазовая корреляция). Выход: projects/st/v3.mp4 (без звука)."""
+import subprocess, numpy as np, cv2, sys
+SRC = "input/inbox/20261221_205453.mp4"; AI = "projects/st/s1_ai.mp4"; RIN = "projects/st/s1_in.mp4"
+T0, T1 = 9.0, 25.3; W, H = 1080, 1920; X0, X1, Y0, Y1 = 0, 520, 330, 1380
+def frames(path, w, h, ss=None, t=None):
+    cmd = ["ffmpeg", "-v", "error"] + (["-ss", str(ss)] if ss is not None else []) + (["-t", str(t)] if t else []) + ["-i", path, "-vf", f"fps=30,scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "bgr24", "-"]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE); n = w * h * 3
+    while (b := p.stdout.read(n)) and len(b) == n: yield np.frombuffer(b, np.uint8).reshape(h, w, 3)
+crop = lambda f: f[Y0:Y1, X0:X1]
+L = [crop(f).copy() for f in frames(AI, W, H)]; R = [crop(f).copy() for f in frames(RIN, W, H)]
+n = min(len(L), len(R)); print("слой", n, "кадров")
+bl = lambda a: cv2.GaussianBlur(a, (0, 0), 5)
+M = []
+for i in range(n):
+    d = np.abs(bl(L[i]).astype(np.int16) - bl(R[i]).astype(np.int16)).max(2); m = (d > 45).astype(np.uint8)
+    m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)); k, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros_like(m)
+    for j in range(1, k):
+        if st[j, cv2.CC_STAT_AREA] >= 3000: keep[lab == j] = 1
+    keep = cv2.dilate(keep, np.ones((21, 21), np.uint8)); M.append(cv2.GaussianBlur(keep.astype(np.float32), (0, 0), 6))
+ref = cv2.cvtColor(R[60], cv2.COLOR_BGR2GRAY).astype(np.float32); win = cv2.createHanningWindow(ref.shape[::-1], cv2.CV_32F)
+E = [cv2.phaseCorrelate(ref, cv2.cvtColor(r, cv2.COLOR_BGR2GRAY).astype(np.float32), win)[0] for r in R]  # сдвиг каждого кадра слоя относительно опорного
+def lt(t):  # время слоя (с) для времени исходника t, либо None
+    if 12.5 <= t < 14.5: return t - 12.5
+    if 14.5 <= t < 16.5: return 2.0 - (t - 14.5)
+    if 17.3 <= t < 19.3: return t - 17.3
+    if 19.3 <= t < 20.1: return 2.0 - (t - 19.3) * 2.5
+    return None
+out = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium", "-pix_fmt", "yuv420p", "projects/st/v3.mp4"], stdin=subprocess.PIPE)
+for k, f in enumerate(frames(SRC, W, H, T0, T1 - T0)):
+    t = T0 + k / 30; l = lt(t); f = f.copy()
+    if l is not None:
+        i = min(n - 1, int(round(l * 30))); g = cv2.cvtColor(crop(f), cv2.COLOR_BGR2GRAY).astype(np.float32)
+        (dx, dy), _ = cv2.phaseCorrelate(ref, g, win)
+        dx -= E[i][0]; dy -= E[i][1]; A = np.float32([[1, 0, dx], [0, 1, dy]]); sz = (X1 - X0, Y1 - Y0)
+        lay = cv2.warpAffine(L[i], A, sz, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); al = cv2.warpAffine(M[i], A, sz)[..., None]
+        f[Y0:Y1, X0:X1] = (f[Y0:Y1, X0:X1] * (1 - al) + lay * al).astype(np.uint8)
+        if k % 15 == 0: print(f"t={t:.1f} слой {l:.2f} сдвиг {dx:.1f},{dy:.1f}", flush=True)
+    out.stdin.write(f.tobytes())
+out.stdin.close(); out.wait(); print("ГОТОВО")
