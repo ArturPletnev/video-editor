@@ -34,7 +34,9 @@ k = int(.015 * SR); c5[:k] *= np.linspace(0, 1, k); c5[-k:] *= np.linspace(1, 0,
 c5 = c5 / max(np.abs(c5).max(), 1e-6) * .8; put(voice, c5, 23.06)   # «пошли» -> 24,6 с, перед дверью машины
 chunk(30.8, 31.7, 29.0, g=.8)               # «Всем привет!» в конце, до затухания
 # улица: запись Артура (zvuk-ulicy.mp3), со 2-й секунды, зациклена не нужна (57 с)
-street = load(ST, 2.0)[:N]; street = np.pad(street, (0, N - len(street))); street = street / max(np.abs(street).max(), 1e-6)
+street = load(ST, 0.0)
+if len(street) < N: street = np.concatenate([street, street[::-1]])  # если короче ролика, продлеваем зеркально, без стыка
+street = street[:N]; street = street / max(np.sqrt((street ** 2).mean()), 1e-6) * .017   # по среднему уровню, спокойный фон (в файле уже есть птицы)
 t = np.arange(N) / SR
 # птицы: щебет синусоидой с вибрато, мало до 19 с, много после смены погоды
 def chirp(f0, f1, L):
@@ -47,11 +49,14 @@ for tc in np.arange(19.2, TOTAL - .5, 1.35): song(tc + rng.uniform(0, .5), rng.c
 for tc in (6.0, 13.5): song(tc, 3500, .18)
 birds = birds / np.abs(birds).max()
 fade = np.clip((t - 18.8) / 1.0, 0, 1)
-mix = voice * 1.0 + street * .14 + birds * (.05 + .10 * fade)
+mix = voice * 1.0 + street * np.minimum(1, np.minimum(t / 1.0, (TOTAL - t) / 1.0))
 mix = mix / max(np.abs(mix).max(), 1e-6) * .9
 with wave.open(str(PRJ / "mix.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
+# громкость: постоянное усиление до -14 LUFS (динамический loudnorm подтягивает тихие паузы, и улица звучит громко)
+m = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(PRJ / "mix.wav"), "-af", "ebur128=peak=true", "-f", "null", "-"], capture_output=True, text=True).stderr
+LUFS = float([l for l in m.splitlines() if l.strip().startswith("I:")][-1].split()[1]); GAIN = -14.0 - LUFS
 fc = (f"[0:v]trim=0:{A},setpts=PTS-STARTPTS,settb=AVTB[a];[0:v]trim={B}:{DUR_IN},setpts=PTS-STARTPTS,settb=AVTB[b];"
       f"[a][b]xfade=transition=fade:duration={X}:offset={A - X},tpad=stop_mode=clone:stop_duration={HOLD},fade=t=out:st={TOTAL - .5:.2f}:d=0.5,format=yuv420p[v]")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", CMP, "-i", str(PRJ / "mix.wav"), "-filter_complex", fc, "-map", "[v]", "-map", "1:a",
-    "-af", f"afade=t=in:d=0.1,afade=t=out:st={TOTAL - .8:.2f}:d=0.8,loudnorm=I=-14:TP=-1.5:LRA=11", "-t", f"{TOTAL:.2f}", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT], check=True)
+    "-af", f"afade=t=in:d=0.1,afade=t=out:st={TOTAL - .8:.2f}:d=0.8,volume={GAIN:.2f}dB,alimiter=limit=0.85:level=false", "-t", f"{TOTAL:.2f}", "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", OUT], check=True)
 print("ГОТОВО", round(TOTAL, 2))
