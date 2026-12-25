@@ -7,7 +7,7 @@ import numpy as np
 CMP, V5, ST, PRJ, OUT = sys.argv[1], sys.argv[2], sys.argv[3], pathlib.Path(sys.argv[4]), sys.argv[5]
 PRJ.mkdir(parents=True, exist_ok=True)
 A, B, X = 22.0, 23.2, 0.3            # вырезаем A..B (в паузе речи), кроссфейд X
-DUR_IN = 31.0; SHIFT = B - A + X; HOLD = 1.0; TOTAL = A + (DUR_IN - B) - X + HOLD
+DUR_IN = 31.0; SHIFT = B - A + X; HOLD = 1.3; TOTAL = A + (DUR_IN - B) - X + HOLD
 SR = 48000; N = int(TOTAL * SR); rng = np.random.default_rng(7)
 def load(path, ss=0.0):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(ss), "-i", path, "-vn", "-ac", "1", "-ar", str(SR), "-af", "highpass=f=80", "-f", "f32le", "-"], capture_output=True, check=True).stdout
@@ -15,12 +15,24 @@ def load(path, ss=0.0):
 def put(buf, x, t, g=1.0):
     i = int(round(t * SR)); n = max(0, min(len(x), len(buf) - i))
     if i >= 0 and n > 0: buf[i:i + n] += x[:n] * g
-# голос: одна запись, отсчёт с начала исходного ролика; кусок после выреза сдвигаем вместе с видео
+# голос: запись нарезана по паузам и расставлена по событиям видео (время в записи -> время в ролике)
+# «здесь тепло» на смене погоды (19,0 с); «ээээ» перед посадкой сокращено; «Всем привет» подтянуто по громкости и не обрезается
 voice = np.zeros(N, dtype=np.float32)
-v = load(V5); v = v / max(np.abs(v).max(), 1e-6) * .8
-cut_a = int(A * SR); cut_b = int(B * SR)
-put(voice, v[:cut_a], 0.0)
-put(voice, v[cut_b:], A - X)
+v = load(V5)
+def chunk(a, b, o, g=None, fade=0.015):
+    x = v[int(a * SR):int(b * SR)].copy(); n = int(fade * SR)
+    x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n)
+    x = x / max(np.abs(x).max(), 1e-6) * (g if g else .8); put(voice, x, o)
+chunk(4.9, 9.5, 4.9)                        # «И тигр, давай пошли со мной»
+chunk(10.0, 11.3, 10.0); chunk(12.1, 13.85, 11.3)   # «давай, давай, пойдем» без 0,8 с тишины
+chunk(14.3, 19.2, 13.0)                     # «Так, район у нас тихий, спокойный, элитный»
+chunk(19.55, 22.7, 17.95)                   # «Кстати, здесь тепло» на смене погоды, «вот, пожалуйста»
+# «ээээ»: оставляем 0,27 с, вырезаем 23,72–24,30 с, стык кроссфейдом 30 мс
+c5a = v[int(23.20 * SR):int(23.72 * SR)]; c5b = v[int(24.30 * SR):int(28.8 * SR)]
+n = int(.03 * SR); c5 = np.concatenate([c5a[:-n], c5a[-n:] * np.linspace(1, 0, n) + c5b[:n] * np.linspace(0, 1, n), c5b[n:]])
+k = int(.015 * SR); c5[:k] *= np.linspace(0, 1, k); c5[-k:] *= np.linspace(1, 0, k)
+c5 = c5 / max(np.abs(c5).max(), 1e-6) * .8; put(voice, c5, 23.06)   # «пошли» -> 24,6 с, перед дверью машины
+chunk(30.8, 31.7, 29.0, g=.8)               # «Всем привет!» в конце, до затухания
 # улица: запись Артура (zvuk-ulicy.mp3), со 2-й секунды, зациклена не нужна (57 с)
 street = load(ST, 2.0)[:N]; street = np.pad(street, (0, N - len(street))); street = street / max(np.abs(street).max(), 1e-6)
 t = np.arange(N) / SR
@@ -35,7 +47,7 @@ for tc in np.arange(19.2, TOTAL - .5, 1.35): song(tc + rng.uniform(0, .5), rng.c
 for tc in (6.0, 13.5): song(tc, 3500, .18)
 birds = birds / np.abs(birds).max()
 fade = np.clip((t - 18.8) / 1.0, 0, 1)
-mix = voice * 1.0 + street * .30 + birds * (.05 + .10 * fade)
+mix = voice * 1.0 + street * .14 + birds * (.05 + .10 * fade)
 mix = mix / max(np.abs(mix).max(), 1e-6) * .9
 with wave.open(str(PRJ / "mix.wav"), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
 fc = (f"[0:v]trim=0:{A},setpts=PTS-STARTPTS,settb=AVTB[a];[0:v]trim={B}:{DUR_IN},setpts=PTS-STARTPTS,settb=AVTB[b];"
