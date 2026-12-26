@@ -1,0 +1,41 @@
+name: voice-say
+# Озвучка голосом Артура. Текст лежит на сервере (/srv/video/input/say/<имя>.txt), а не в параметрах запуска:
+# параметры и логи публичные. Результат — /srv/video/output/say_<имя>.wav, в artifacts не попадает.
+on:
+  workflow_dispatch:
+    inputs:
+      name: { description: "Имя текстового файла в /srv/video/input/say (без .txt)", required: true }
+      lang: { description: "Язык: ru, en, de, fr, es, it, pt, ja, ko, zh", default: "ru" }
+permissions: { contents: read }
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Зависимости
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg rsync
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper soundfile -U qwen-tts
+      - name: SSH
+        env:
+          K: ${{ secrets.VIDEO_SSH_KEY }}
+          KH: ${{ secrets.VIDEO_SSH_KNOWN_HOSTS }}
+          H: ${{ secrets.VIDEO_SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "::add-mask::$H"
+          printf '%s\n' "$K" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$KH" > ~/.ssh/known_hosts
+          printf 'Host video-server\n  HostName %s\n  User vedit\n  IdentityFile ~/.ssh/id\n' "$H" > ~/.ssh/config
+      - name: Запись и текст с сервера
+        run: |
+          rsync -a video-server:/srv/video/input/voice_ref/ref.wav ref.wav
+          rsync -a "video-server:/srv/video/input/say/${{ inputs.name }}.txt" say.txt
+      - name: Синтез
+        run: python scripts/voice_say.py --ref ref.wav --text-file say.txt --lang "${{ inputs.lang }}" --out out.wav
+      - name: Результат на сервер (не в artifacts)
+        run: rsync -a out.wav "video-server:/srv/video/output/say_${{ inputs.name }}.wav"
