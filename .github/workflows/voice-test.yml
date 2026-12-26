@@ -1,0 +1,54 @@
+name: voice-test
+# Только ручной запуск. Записи голоса берём с сервера по SSH и результат кладём обратно:
+# в artifacts и логи голос не попадает (репозиторий публичный).
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  voice:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [chatterbox, qwen, espeech, xtts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      COQUI_TOS_AGREED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Место на диске
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg rsync
+      - name: Зависимости
+        run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q faster-whisper soundfile
+          case "${{ matrix.model }}" in
+            chatterbox) pip install -q chatterbox-tts ;;
+            qwen)       pip install -q -U qwen-tts ;;
+            espeech)    pip install -q f5-tts ruaccent transformers huggingface_hub ;;
+            xtts)       pip install -q coqui-tts ;;
+          esac
+      - name: SSH
+        env:
+          K: ${{ secrets.VIDEO_SSH_KEY }}
+          KH: ${{ secrets.VIDEO_SSH_KNOWN_HOSTS }}
+          H: ${{ secrets.VIDEO_SSH_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "::add-mask::$H"
+          printf '%s\n' "$K" > ~/.ssh/id && chmod 600 ~/.ssh/id
+          printf '%s\n' "$KH" > ~/.ssh/known_hosts
+          printf 'Host video-server\n  HostName %s\n  User vedit\n  IdentityFile ~/.ssh/id\n' "$H" > ~/.ssh/config
+      - name: Записи голоса с сервера
+        run: mkdir -p refs && rsync -a video-server:/srv/video/input/voice/ refs/
+      - name: Проба
+        run: python scripts/voice_bench.py --model ${{ matrix.model }} --refs refs --out out
+      - name: Результат на сервер (не в artifacts)
+        if: always()
+        run: |
+          ssh video-server "mkdir -p /srv/video/output/voice_${{ github.run_id }}"
+          rsync -a out/ "video-server:/srv/video/output/voice_${{ github.run_id }}/${{ matrix.model }}/" || true
