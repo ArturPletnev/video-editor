@@ -3,13 +3,15 @@ name: voice-test
 # в artifacts и логи голос не попадает (репозиторий публичный).
 on:
   workflow_dispatch:
+    inputs:
+      models: { description: "JSON-список моделей", default: '["chatterbox","qwen","espeech","xtts"]' }
 permissions: { contents: read }
 jobs:
   voice:
     strategy:
       fail-fast: false
       matrix:
-        model: [chatterbox, qwen, espeech, xtts]
+        model: ${{ fromJSON(inputs.models) }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
@@ -24,7 +26,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg rsync
       - name: Зависимости
         run: |
-          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
           pip install -q faster-whisper soundfile
           case "${{ matrix.model }}" in
             chatterbox) pip install -q chatterbox-tts ;;
