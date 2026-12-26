@@ -59,7 +59,7 @@ def make_engine(name):
     import torch
     if name == "chatterbox":
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-        m = ChatterboxMultilingualTTS.from_pretrained(device="cpu", t3_model="v3")
+        m = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
         def run(text, lang, ref, ref_text, out):
             w = m.generate(text, language_id=lang, audio_prompt_path=ref)
             sf.write(out, w.squeeze().cpu().numpy(), m.sr)
