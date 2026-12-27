@@ -35,7 +35,11 @@ jobs:
         run: |
           rsync -a video-server:/srv/video/input/voice_ref/ref.wav ref.wav
           rsync -a "video-server:/srv/video/input/say/${{ inputs.name }}.txt" say.txt
+      - name: Дополнительная память (swap)
+        run: sudo fallocate -l 8G /swap2 && sudo chmod 600 /swap2 && sudo mkswap /swap2 >/dev/null && sudo swapon /swap2 && free -g
       - name: Синтез
-        run: python scripts/voice_say.py --ref ref.wav --text-file say.txt --lang "${{ inputs.lang }}" --out out.wav
+        run: |
+          ssh video-server "mkdir -p /srv/video/output/say_${{ inputs.name }}_parts"
+          python scripts/voice_say.py --ref ref.wav --text-file say.txt --lang "${{ inputs.lang }}" --out out.wav --sync "video-server:/srv/video/output/say_${{ inputs.name }}_parts/"
       - name: Результат на сервер (не в artifacts)
         run: rsync -a out.wav "video-server:/srv/video/output/say_${{ inputs.name }}.wav"
