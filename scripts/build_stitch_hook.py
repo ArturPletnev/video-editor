@@ -12,8 +12,8 @@ a = ap.parse_args()
 W, H = 1080, 1920
 LINES = [("ПОКАЗАЛОСЬ", (255, 255, 255)), ("ИЛИ", (255, 255, 255)), ("НЕТ?", (47, 216, 245))]
 OUTLINE = (11, 27, 58)
-CX, CY_END, CY_START = 440, 430, 1120          # центр блока (правые 230 px свободны), конец и старт выезда
-T_IN, T_HOLD_END = 0.9, 6.0                      # выезд 0,7 с, текст держится до 6,0 с и убирается резко
+CX, CY_END, CY_START = 440, 430, 1150          # центр блока (правые 230 px свободны), конец и старт выезда
+T_PRE, T_IN, T_HOLD_END = 0.3, 0.8, 6.0                      # выезд 0,7 с, текст держится до 6,0 с и убирается резко
 
 def make_text():
     f = ImageFont.truetype(a.font, 150); f.set_variation_by_name("Black")
@@ -41,11 +41,11 @@ def silhouette(rgb):
 def ease(x): return 1 - (1 - min(1, max(0, x))) ** 3
 def comp(rgb, t, mask):
     if t >= T_HOLD_END: return rgb
-    p = ease(t / T_IN); s = 0.5 + 0.5 * p; cy = CY_START + (CY_END - CY_START) * p
+    p = ease((t - T_PRE) / T_IN); s = 1.0; cy = CY_START + (CY_END - CY_START) * p
     im = TXT.resize((max(1, int(TXT.width * s)), max(1, int(TXT.height * s))), Image.LANCZOS)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0)); lay.alpha_composite(im, (int(CX - im.width / 2), int(cy - im.height / 2)))
     base = Image.fromarray(rgb).convert("RGBA"); base.alpha_composite(lay); out = np.array(base.convert("RGB")).astype(float)
-    if mask is not None and t < T_IN + 0.05:
+    if mask is not None and t < T_PRE + T_IN + 0.05:
         out = out * (1 - mask[..., None]) + rgb.astype(float) * mask[..., None]
     return out.astype("uint8")
 
@@ -54,7 +54,7 @@ stills = [float(x) for x in a.stills.split(",")] if a.stills else None
 if stills:
     for t in stills:
         cap.set(cv2.CAP_PROP_POS_FRAMES, int(t * fps)); ok, fr = cap.read(); rgb = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
-        res = comp(rgb, t, silhouette(rgb) if t < T_IN + .05 else None)
+        res = comp(rgb, t, silhouette(rgb) if t < T_PRE + T_IN + .05 else None)
         cv2.imwrite(f"{a.out}_{t:.2f}.jpg", cv2.cvtColor(res, cv2.COLOR_RGB2BGR)); print("still", t)
     sys.exit()
 pr = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-", "-i", a.src,
@@ -64,5 +64,5 @@ while True:
     ok, fr = cap.read()
     if not ok: break
     t = i / fps; rgb = cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)
-    pr.stdin.write(comp(rgb, t, silhouette(rgb) if t < T_IN + .05 else None).tobytes()); i += 1
+    pr.stdin.write(comp(rgb, t, silhouette(rgb) if t < T_PRE + T_IN + .05 else None).tobytes()); i += 1
 pr.stdin.close(); pr.wait(); print("ГОТОВО", i, "кадров")
